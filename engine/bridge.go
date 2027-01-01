@@ -52,8 +52,13 @@ func humanSize(n int64) string {
 }
 
 func sourceKind(src string) string {
-	if st, err := os.Stat(src); err == nil && st.IsDir() {
-		return "kind.folder"
+	if st, err := os.Stat(src); err == nil {
+		if st.IsDir() {
+			return "kind.folder"
+		}
+		if st.Mode().IsRegular() && isImageName(st.Name()) {
+			return "kind.image"
+		}
 	}
 	switch strings.ToLower(filepath.Ext(src)) {
 	case ".zip":
@@ -120,6 +125,8 @@ func runThumb(args []string) int {
 	index := fs.Int("index", 0, "")
 	out := fs.String("out", "", "")
 	maxEdge := fs.Int("max-edge", 1200, "")
+	rotate := fs.Int("rotate", 0, "")
+	mirror := fs.Int("mirror", 0, "")
 	if err := fs.Parse(args); err != nil {
 		emitError(err)
 		return 2
@@ -133,6 +140,9 @@ func runThumb(args []string) int {
 	if *index < 0 || *index >= len(entries) {
 		emitError(E("err.pageRange", "Image index out of range"))
 		return 1
+	}
+	if *maxEdge <= 0 {
+		*maxEdge = 1200
 	}
 	rc, err := entries[*index].open()
 	if err != nil {
@@ -151,6 +161,8 @@ func runThumb(args []string) int {
 		return 1
 	}
 	img = applyOrientation(img, exifOrientation(raw))
+	img = applyManualRotation(img, *rotate)
+	img = applyManualMirror(img, *mirror)
 	b := img.Bounds()
 	ow, oh := b.Dx(), b.Dy()
 	base := image.NewRGBA(image.Rect(0, 0, ow, oh))
@@ -205,7 +217,7 @@ func runBuild(args []string) int {
 	q := fs.Int("quality", 82, "")
 	cmode := fs.String("compression-mode", "target-mb", "target-mb | preset | lossless")
 	preset := fs.String("preset", "balanced", "screen | balanced | print | small")
-	page := fs.String("page", "fit", "fit | image | paper")
+	page := fs.String("page", "image", "image | fit | paper")
 	paper := fs.String("paper", "A4", "")
 	dpiSource := fs.String("dpi-source", "auto", "auto | fixed")
 	defaultDpi := fs.Float64("default-dpi", 96, "")
@@ -223,6 +235,8 @@ func runBuild(args []string) int {
 	elog := fs.String("error-log", "", "")
 	lang := fs.String("lang", "zh", "")
 	order := fs.String("order", "", "")
+	rotations := fs.String("rotations", "", "")
+	mirrors := fs.String("mirrors", "", "")
 	if err := fs.Parse(args); err != nil {
 		emitError(err)
 		return 2
@@ -247,6 +261,28 @@ func runBuild(args []string) int {
 			if v, e := strconv.Atoi(part); e == nil && v >= 0 {
 				o.Order = append(o.Order, v)
 			}
+		}
+	}
+	if *rotations != "" {
+		for _, part := range strings.Split(*rotations, ",") {
+			v, e := strconv.Atoi(strings.TrimSpace(part))
+			if e != nil {
+				v = 0
+			}
+			v %= 360
+			if v < 0 {
+				v += 360
+			}
+			o.Rotations = append(o.Rotations, v)
+		}
+	}
+	if *mirrors != "" {
+		for _, part := range strings.Split(*mirrors, ",") {
+			v, e := strconv.Atoi(strings.TrimSpace(part))
+			if e != nil {
+				v = 0
+			}
+			o.Mirrors = append(o.Mirrors, v&3)
 		}
 	}
 	startCancelWatcher()

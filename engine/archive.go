@@ -15,10 +15,11 @@ import (
 )
 
 type srcEntry struct {
-	name string
-	path string
-	size int64
-	open func() (io.ReadCloser, error)
+	index int
+	name  string
+	path  string
+	size  int64
+	open  func() (io.ReadCloser, error)
 }
 
 func collectSources(src, password string) ([]srcEntry, func(), error) {
@@ -50,6 +51,14 @@ func collectSources(src, password string) ([]srcEntry, func(), error) {
 		sortEntries(out)
 		return out, func() {}, nil
 	}
+	// A single image is a useful first-class input.  It also makes the CLI
+	// convenient for shell scripts and keeps the desktop clients from having
+	// to create a temporary directory for one file.
+	if st.Mode().IsRegular() && isImageName(st.Name()) {
+		path := src
+		return []srcEntry{{name: filepath.Base(path), path: path, size: st.Size(),
+			open: func() (io.ReadCloser, error) { return os.Open(path) }}}, func() {}, nil
+	}
 	switch strings.ToLower(filepath.Ext(src)) {
 	case ".zip":
 		return collectZip(src, password)
@@ -65,6 +74,9 @@ func collectSources(src, password string) ([]srcEntry, func(), error) {
 
 func sortEntries(e []srcEntry) {
 	sort.SliceStable(e, func(i, j int) bool { return naturalLess(e[i].path, e[j].path) })
+	for i := range e {
+		e[i].index = i
+	}
 }
 
 func collectZip(path, password string) ([]srcEntry, func(), error) {

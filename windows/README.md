@@ -1,33 +1,25 @@
-# Windows 前端
+# Windows / Linux 前端（ImageToSecurePDF 1.0.0）
 
-这一版是骨架原型：PySide6 界面通过 `engine_client.py` 调用共享 Go 引擎，不再使用原 `ImageToPDF_Studio` 的 Python 转换核心。
+`app.py` 是共享 Go 引擎的 PySide6 前端。它也能在 Linux 运行，macOS 用户可以选择仓库里的原生 AppKit 前端。
 
 ## 源码运行
 
-1. 先把 Go 引擎交叉编译为 `windows/imgtopdf-helper.exe`：
-
-```bat
-set GOOS=windows
-set GOARCH=amd64
-go build -o ..\windows\imgtopdf-helper.exe .
+```bash
+cd engine
+go build -trimpath -ldflags="-s -w" -o ../windows/imgtopdf-helper.exe  # Windows
+# Linux: go build -trimpath -ldflags="-s -w" -o ../windows/imgtopdf-helper .
+cd ..
+python -m pip install -r windows/requirements.txt
+python run_desktop.py
 ```
 
-2. 安装依赖并运行：
+Windows 下输出文件名为 `imgtopdf-helper.exe`。如果 helper 在其他目录，设置 `IMGTOPDF_HELPER` 环境变量即可。
+
+## 打包 Windows EXE
 
 ```bat
-python -m pip install -r requirements.txt
-python app.py
+windows\build.bat
 ```
 
-## 已接通
-
-- 选择加密 ZIP / 7z / RAR 或图片文件夹
-- 读取图片清单、上下移顺序
-- 目标体积、压缩模式、页面模式、纸张、书签
-- PDF 打开密码、取消、进度和日志
-
-## 待做
-
-- 用 PyInstaller 打成单 EXE，把 helper 作为二进制资源打进去
-- 把原 Studio 的明暗主题、中英切换、九列详情视图、右键菜单合入
-- Windows CI 与自动化测试
+脚本会先编译无 CGO 的 Go helper，再由 PyInstaller 生成 `dist\ImageToSecurePDF.exe`。
+转换核心不重复放进 Python，因此体积和行为在两端保持一致。

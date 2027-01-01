@@ -28,3 +28,10 @@ tests/fixtures/*.7z
 tests/fixtures/*.pdf
 
 # Local notes (swiftui draft is intentionally kept as a lesson)
+
+# Local operating-system and editor metadata
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

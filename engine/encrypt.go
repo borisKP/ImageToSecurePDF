@@ -16,6 +16,65 @@ type pdfEncryption struct {
 	key []byte
 }
 
+// encryptStrings encrypts literal and hexadecimal strings embedded in a PDF
+// dictionary. PDF encryption covers strings as well as streams. Keeping this
+// step here means bookmarks and metadata do not remain readable in an
+// otherwise password-protected document.
+func (e *pdfEncryption) encryptStrings(dict string) string {
+	var out bytes.Buffer
+	for i := 0; i < len(dict); {
+		switch {
+		case dict[i] == '(':
+			start := i
+			depth := 1
+			i++
+			for i < len(dict) && depth > 0 {
+				if dict[i] == '\\' {
+					i += 2
+					continue
+				}
+				switch dict[i] {
+				case '(':
+					depth++
+				case ')':
+					depth--
+				}
+				i++
+			}
+			if depth != 0 {
+				out.WriteString(dict[start:])
+				break
+			}
+			inner := []byte(dict[start+1 : i-1])
+			out.WriteString("<")
+			out.WriteString(hex.EncodeToString(e.encryptBytes(inner)))
+			out.WriteString(">")
+		case dict[i] == '<' && i+1 < len(dict) && dict[i+1] != '<':
+			end := bytes.IndexByte([]byte(dict[i+1:]), '>')
+			if end < 0 {
+				out.WriteByte(dict[i])
+				i++
+				continue
+			}
+			end += i + 1
+			raw := dict[i+1 : end]
+			decoded, err := hex.DecodeString(raw)
+			if err != nil {
+				out.WriteString(dict[i : end+1])
+			} else {
+				out.WriteString("<")
+				out.WriteString(hex.EncodeToString(e.encryptBytes(decoded)))
+				out.WriteString(">")
+			}
+			i = end + 1
+		default:
+			out.WriteByte(dict[i])
+			i++
+		}
+	}
+	return out.String()
+}
+
 // permissionValue maps the unified permission flags into PDF /P bits.
 // Reserved bits stay set as required by ISO 32000.
 func permissionValue(o Options) uint32 {
@@ -73,11 +132,15 @@ func newPDFEncryption(userPwd, ownerPwd string, perms uint32) (*pdfEncryption, *
 	oTmpKey := hashR6(o, oKey, uValue[:48])
 	oeValue := aesCBCNoPad(oTmpKey, make([]byte, 16), fileKey)
 
+	permsRandom := randBytes(4)
+	if permsRandom == nil {
+		return nil, nil, fmt.Errorf("crypto random source unavailable")
+	}
 	permsBlock := make([]byte, 16)
 	binary.LittleEndian.PutUint32(permsBlock[0:4], perms)
 	copy(permsBlock[4:8], []byte{0xff, 0xff, 0xff, 0xff})
 	copy(permsBlock[8:12], []byte{'T', 'a', 'd', 'b'})
-	copy(permsBlock[12:16], randBytes(4))
+	copy(permsBlock[12:16], permsRandom)
 	permsValue := aesECB(fileKey, permsBlock)
 
 	hexStr := func(b []byte) string { return "<" + hex.EncodeToString(b) + ">" }
@@ -159,6 +222,10 @@ func aesECB(key, data []byte) []byte {
 }
 
 func (e *pdfEncryption) encryptStream(data []byte) []byte {
+	return e.encryptBytes(data)
+}
+
+func (e *pdfEncryption) encryptBytes(data []byte) []byte {
 	iv := make([]byte, 16)
 	if _, err := rand.Read(iv); err != nil {
 		panic(err)

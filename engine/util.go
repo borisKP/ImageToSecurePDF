@@ -19,19 +19,20 @@ func isImageName(name string) bool {
 }
 
 func naturalLess(a, b string) bool {
+	ar, br := []rune(a), []rune(b)
 	ai, bi := 0, 0
-	for ai < len(a) && bi < len(b) {
-		ca, cb := rune(a[ai]), rune(b[bi])
+	for ai < len(ar) && bi < len(br) {
+		ca, cb := ar[ai], br[bi]
 		if unicode.IsDigit(ca) && unicode.IsDigit(cb) {
 			as, bs := ai, bi
-			for ai < len(a) && unicode.IsDigit(rune(a[ai])) {
+			for ai < len(ar) && unicode.IsDigit(ar[ai]) {
 				ai++
 			}
-			for bi < len(b) && unicode.IsDigit(rune(b[bi])) {
+			for bi < len(br) && unicode.IsDigit(br[bi]) {
 				bi++
 			}
-			av, _ := strconv.ParseUint(strings.TrimLeft(a[as:ai], "0"), 10, 64)
-			bv, _ := strconv.ParseUint(strings.TrimLeft(b[bs:bi], "0"), 10, 64)
+			av, _ := strconv.ParseUint(strings.TrimLeft(string(ar[as:ai]), "0"), 10, 64)
+			bv, _ := strconv.ParseUint(strings.TrimLeft(string(br[bs:bi]), "0"), 10, 64)
 			la, lb := ai-as, bi-bs
 			if av != bv {
 				return av < bv
@@ -48,7 +49,7 @@ func naturalLess(a, b string) bool {
 		ai++
 		bi++
 	}
-	return len(a)-ai < len(b)-bi
+	return len(ar)-ai < len(br)-bi
 }
 
 // readDPI extracts JFIF density or PNG pHYs. Returns 96/96 when absent.
@@ -211,11 +212,41 @@ func applyOrientation(src image.Image, o int) image.Image {
 			case 6:
 				dst.Set(h-1-y, x, c)
 			case 7:
-				dst.Set(oh-1-y, ow-1-x, c)
+				// Transverse reflection. The destination is h×w, so use the
+				// source dimensions directly. The old coordinate swap
+				// panicked for most non-square images.
+				dst.Set(h-1-y, w-1-x, c)
 			case 8:
 				dst.Set(y, w-1-x, c)
 			}
 		}
 	}
 	return dst
+}
+
+func applyManualRotation(src image.Image, degrees int) image.Image {
+	degrees %= 360
+	if degrees < 0 {
+		degrees += 360
+	}
+	switch degrees {
+	case 90:
+		return applyOrientation(src, 6)
+	case 180:
+		return applyOrientation(src, 3)
+	case 270:
+		return applyOrientation(src, 8)
+	default:
+		return src
+	}
+}
+
+func applyManualMirror(src image.Image, mask int) image.Image {
+	if mask&1 != 0 {
+		src = applyOrientation(src, 2)
+	}
+	if mask&2 != 0 {
+		src = applyOrientation(src, 4)
+	}
+	return src
 }

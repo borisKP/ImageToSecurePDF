@@ -18,7 +18,7 @@ Subcommands (JSON lines on stdout):
 
 Automation / CLI:
   -cli -src <path> [-archive-pass <pw>] [-pdf-pass <pw>] -out <file.pdf>
-       [-target-mb 20] [-max-edge 1600] [-page fit|image|paper] [-compression-mode target-mb|preset|lossless]
+       [-target-mb 20] [-max-edge 1600] [-page image|fit|paper] [-compression-mode target-mb|preset|lossless]
 
 Send {"type":"cancel"} on stdin to cancel a running build.
 `

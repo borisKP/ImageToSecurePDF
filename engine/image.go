@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image"
+	"image/color"
 	_ "image/gif"
 	"image/jpeg"
 	_ "image/png"
@@ -100,12 +101,42 @@ func processImage(raw []byte, maxEdge, maxBytes, maxQuality int) (*processedPage
 
 func processImageEx(raw []byte, name string, maxEdge, maxBytes, quality int,
 	lossless bool, dpiSource string, defaultDpi, fixedDpi, maxLongEdgeMm float64) (*processedPage, error) {
+	return processImageExWithTransform(raw, name, maxEdge, maxBytes, quality,
+		lossless, dpiSource, defaultDpi, fixedDpi, maxLongEdgeMm, 0, 0)
+}
+
+func processImageExWithRotation(raw []byte, name string, maxEdge, maxBytes, quality int,
+	lossless bool, dpiSource string, defaultDpi, fixedDpi, maxLongEdgeMm float64, manualRotation int) (*processedPage, error) {
+	return processImageExWithTransform(raw, name, maxEdge, maxBytes, quality,
+		lossless, dpiSource, defaultDpi, fixedDpi, maxLongEdgeMm, manualRotation, 0)
+}
+
+func processImageExWithTransform(raw []byte, name string, maxEdge, maxBytes, quality int,
+	lossless bool, dpiSource string, defaultDpi, fixedDpi, maxLongEdgeMm float64,
+	manualRotation, mirrorMask int) (*processedPage, error) {
+	// JPEGs that already satisfy the requested limits do not need a decode and
+	// re-encode round. This is a common case for phone photos and saves several
+	// seconds on large batches while preserving the original JPEG quality.
+	if isJPEGData(raw) && manualRotation%360 == 0 && mirrorMask == 0 && exifOrientation(raw) == 1 {
+		if cfg, e := jpeg.DecodeConfig(bytes.NewReader(raw)); e == nil &&
+			(maxEdge <= 0 || (cfg.Width <= maxEdge && cfg.Height <= maxEdge)) &&
+			(maxBytes <= 0 || len(raw) <= maxBytes) {
+			dpiX, dpiY := readDPI(raw)
+			if dpiSource == "fixed" && fixedDpi > 0 {
+				dpiX, dpiY = fixedDpi, fixedDpi
+			}
+			return &processedPage{name: name, jpeg: raw, w: cfg.Width, h: cfg.Height,
+				origW: cfg.Width, origH: cfg.Height, dpiX: dpiX, dpiY: dpiY}, nil
+		}
+	}
 	src, repaired, err := decodeImage(raw)
 	if err != nil {
 		return nil, err
 	}
 	orient := exifOrientation(raw)
 	src = applyOrientation(src, orient)
+	src = applyManualRotation(src, manualRotation)
+	src = applyManualMirror(src, mirrorMask)
 
 	b := src.Bounds()
 	origW, origH := b.Dx(), b.Dy()
@@ -180,21 +211,13 @@ func flattenAlpha(dst *image.RGBA) {
 	if opaque {
 		return
 	}
-	for i := 0; i+3 < len(p); i += 4 {
-		a := uint32(p[i+3])
-		switch a {
-		case 0xFF:
-			continue
-		case 0:
-			p[i], p[i+1], p[i+2], p[i+3] = 255, 255, 255, 255
-		default:
-			inv := 255 - a
-			p[i] = uint8((uint32(p[i])*a + 255*inv) / 255)
-			p[i+1] = uint8((uint32(p[i+1])*a + 255*inv) / 255)
-			p[i+2] = uint8((uint32(p[i+2])*a + 255*inv) / 255)
-			p[i+3] = 255
-		}
-	}
+	// image.RGBA stores premultiplied channel values in Pix. Applying the
+	// alpha a second time darkens translucent pixels. Composite through the
+	// image package instead of multiplying the premultiplied channels again.
+	base := image.NewRGBA(dst.Bounds())
+	draw.Draw(base, base.Bounds(), &image.Uniform{C: color.White}, image.Point{}, draw.Src)
+	draw.Draw(base, base.Bounds(), dst, dst.Bounds().Min, draw.Over)
+	copy(dst.Pix, base.Pix)
 }
 
 func encodeAt(img image.Image, q int) ([]byte, error) {

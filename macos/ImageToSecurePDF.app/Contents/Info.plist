@@ -5,19 +5,28 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>ImageToSecurePDF</string>
+	<string>图片合集转加密 PDF</string>
 	<key>CFBundleExecutable</key>
 	<string>ImageToSecurePDF</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon.icns</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.borisKP.ImageToSecurePDF</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>ImageToSecurePDF</string>
+	<string>图片合集转加密 PDF</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>3.0.0-alpha.1</string>
+	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>3.0.0-alpha.1</string>
+	<string>1.0.0</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSHighResolutionCapable</key>

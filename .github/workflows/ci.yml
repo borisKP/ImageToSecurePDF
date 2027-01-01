@@ -1,0 +1,101 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+      - name: Test shared engine
+        working-directory: engine
+        run: go test ./...
+      - name: Build helper
+        working-directory: engine
+        run: go build -trimpath -ldflags="-s -w" .
+
+  desktop-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install UI dependencies
+        run: python -m pip install -r windows/requirements.txt
+      - name: Parse Python sources
+        run: python -m compileall -q windows run_desktop.py
+
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Windows 64-bit executable
+        shell: pwsh
+        run: ./windows/build.ps1
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageToSecurePDF-windows-amd64
+          path: dist/ImageToSecurePDF.exe
+
+  linux-bundle:
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+      - name: Build Linux bundle
+        env:
+          GO: go
+          IMGTOPDF_OUT: outputs
+        run: |
+          mkdir -p outputs
+          ./scripts/package-linux.sh "${{ matrix.arch }}"
+      - name: Upload Linux bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageToSecurePDF-Linux-${{ matrix.arch }}
+          path: outputs/*.tar.gz
+
+  macos-dmg:
+    strategy:
+      matrix:
+        arch: [arm64, x86_64, universal]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+      - name: Build macOS DMG
+        env:
+          MACOS_ARCH: ${{ matrix.arch }}
+        run: ./macos/build_dmg.sh
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageToSecurePDF-macOS-${{ matrix.arch }}
+          path: outputs/*.dmg

@@ -1,102 +1,242 @@
 # ImageToSecurePDF
 
-把加密压缩包里的几百张图片，合并成一个体积很小、可加密码的 PDF。
+[![Release](https://img.shields.io/github/v/release/borisKP/ImageToSecurePDF?display_name=tag&sort=semver)](https://github.com/borisKP/ImageToSecurePDF/releases)
+[![CI](https://github.com/borisKP/ImageToSecurePDF/actions/workflows/ci.yml/badge.svg)](https://github.com/borisKP/ImageToSecurePDF/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/borisKP/ImageToSecurePDF)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-2563eb)](#平台支持)
 
-这是 `borisKP/ImageToPDF_Studio`（Windows）与 `borisKP/image-to-encrypted-pdf`（macOS）的合并版，采用「一个共享 Go 引擎 + 两个原生前端」路线。
+ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它把图片文件、文件夹或加密压缩包中的图片合成为一个 PDF，并提供顺序调整、压缩、预览、密码保护和权限限制。
 
-> **更换智能体 / 重新接手请先读 [docs/CONVERSATION.md](docs/CONVERSATION.md)**（对话全流程交接），再读 [docs/PLAN.md](docs/PLAN.md)、[docs/DECISIONS.md](docs/DECISIONS.md)、[docs/STATUS.md](docs/STATUS.md)。
+项目合并了 [`ImageToPDF_Studio`](https://github.com/borisKP/ImageToPDF_Studio) 与 [`image-to-encrypted-pdf`](https://github.com/borisKP/image-to-encrypted-pdf) 的核心能力。转换逻辑由一份共享 Go 引擎负责，桌面界面按平台使用原生入口。
 
-## 架构
+> 当前稳定版本为 **1.0.0**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
 
-```
-Windows 前端 (PySide6)  ─┐
-                        ├─ JSON 行协议 ─ 共享 Go 引擎 engine/
-macOS 前端 (AppKit)    ─┘                 list / thumb / build / cancel / version
-```
+## 界面预览
 
-- 统一版本源：根目录 `VERSION`（当前 `3.0.0-alpha.1`）
-- 统一配置契约：[shared/job.schema.json](shared/job.schema.json)
-- 统一消息表：[shared/messages.json](shared/messages.json)
+### macOS 中文界面
 
-## 功能
+![ImageToSecurePDF macOS 中文界面](docs/screenshots/macos-zh.png)
 
-- 直接读取加密 ZIP / 7z / RAR / RAR5，密码只在内存中使用
-- 目标体积 MB 驱动的 JPEG 二分压缩，必要时多轮重压
-- 有界并行处理，清单顺序即 PDF 页序
-- 截断 JPEG 自动修复；坏图只跳过自己那一页并输出诊断报告
-- PDF 2.0 AES-256（R=6）打开密码、所有者密码与权限位
-- 文件名书签、PDF 元数据
-- DPI / 统一纸张页面模式、无损嵌入模式
-- 后台转换与取消、进度与日志
-- macOS 端：原生分栏、拖拽排序、预览、明暗主题、中英切换、任务队列
+### macOS English interface
 
-## 目录
+![ImageToSecurePDF macOS English interface](docs/screenshots/macos-en.png)
 
-```
-engine/          共享 Go 引擎
-macos/           macOS AppKit 前端与构建脚本
-windows/         PySide6 前端骨架与引擎客户端
-shared/          配置契约与消息表
-tests/           单元测试与样例生成脚本
-docs/            方案、决策、状态、实测说明
-```
+截图使用 1.0.0 AppKit 界面和本地生成的合成测试图片制作，不包含真实用户资料。真实转换过程中，预览区域会显示用户选择的图片。
+
+## 主要功能
+
+### 来源与图片队列
+
+- 直接选择单张图片、图片文件夹或压缩包
+- 支持 ZIP、AES ZIP、7z、RAR 和 RAR5
+- 加密压缩包密码只在当前进程内使用，不保存到磁盘
+- 读取清单后显示文件名、包内路径、磁盘路径和原图信息
+- 支持勾选多张图片
+- 支持拖拽调整顺序
+- 支持置顶、上移、下移、置底、倒序和移除
+- PDF 页序严格跟随当前图片清单
+
+### 预览与图像处理
+
+- 单张图片预览
+- 多选图片预览
+- 预览开关可关闭，关闭后不解码图片，也不生成临时预览文件
+- 左转 90°、右转 90°、水平镜像和垂直镜像
+- 自动修正 EXIF 方向
+- 预览失败时保留路径信息，便于定位问题文件
+- 支持复制路径和在 Finder 中显示
+
+### 压缩与页面
+
+- 目标体积控制，单位为 MB
+- 长边限制，单位为像素
+- JPEG 画质滑块
+- 手机阅读尺寸预设，10 MB、1200 px、质量 70
+- 压缩尺寸预设，5 MB、1000 px、质量 58
+- 默认页面模式为 **原图比例**
+- 原图模式使用原始像素长宽比，DPI 只用于物理尺寸缩放
+- 可选按原图比例适配
+- 可主动切换到统一纸张模式，再选择 A4、A5、Letter 或 Legal
+- 支持屏幕、均衡、印刷、极限压缩和无损模式
+- 处理过程中会按目标体积自动再压缩，尽量保留可用画质
+
+### PDF 安全
+
+- AES-256 PDF 打开密码
+- 密码确认，避免输入错误
+- 所有者密码
+- 打印、复制、编辑和注释权限控制
+- PDF 元数据和文件名书签支持 Unicode
+- 密码不会写入日志或错误报告
+- 不设置 PDF 密码时输出普通 PDF
+
+### 输出与任务
+
+- 输出路径可自定义
+- 输出文件名跟随当前界面语言生成
+- 失败时可自动写出诊断报告
+- 支持停止当前生成任务
+- macOS 支持加入任务队列和多个任务并行处理
+- Windows/Linux 当前提供完整的单任务转换流程，队列界面会在后续版本继续统一
+- 生成完成后可直接打开 PDF 或在文件管理器中显示
+- 进度、耗时、跳过文件和自动修复信息会持续反馈
+
+### 多语言与外观
+
+- 中文和 English 界面
+- 系统、浅色、深色三种外观模式
+- macOS 界面按窗口宽度自适应，三栏不会超出窗口
+- 中文 Finder 名称、英文 Finder 名称和应用图标随安装包提供
+
+## 平台支持
+
+| 平台 | 界面 | 架构 | 交付方式 |
+| --- | --- | --- | --- |
+| macOS | AppKit 原生界面 | Apple Silicon、Intel、Universal 2 | DMG 安装包 |
+| Windows 10/11 | PySide6 | amd64 | Windows 原生构建 EXE |
+| Linux | PySide6 | amd64、arm64 | 便携 tar.gz 或源码运行 |
+
+所有平台共用 `engine/` 下的 Go 引擎。压缩包读取、图片处理、PDF 生成和加密逻辑不会因为平台不同而分叉。
+
+## 下载与发布
+
+稳定版本的安装包放在 [GitHub Releases](https://github.com/borisKP/ImageToSecurePDF/releases)。源码仓库只保留可审查的源代码、构建脚本和文档，避免把本地签名、临时目录或重复二进制提交到 Git 历史。
+
+macOS 构建会生成以下三种包：
+
+- `ImageToSecurePDF-1.0.0-macOS-arm64.dmg`
+- `ImageToSecurePDF-1.0.0-macOS-x86_64.dmg`
+- `ImageToSecurePDF-1.0.0-macOS-universal.dmg`
+
+Apple Silicon Mac 推荐 Universal 或 arm64。Intel Mac 使用 x86_64 或 Universal。
+
+Windows 64 位 GUI EXE 由 Windows runner 执行 `windows/build.ps1` 生成。Linux 便携包由 `scripts/package-linux.sh` 生成。
 
 ## 从源码构建
 
-需要 Go 1.27+；macOS 构建还需要 Swift/Xcode 命令行工具。
+### 环境要求
+
+- Go 1.27 或更高版本
+- macOS 构建需要 Xcode Command Line Tools
+- Windows/Linux 图形界面需要 Python 3.10 或更高版本和 PySide6
+- Windows 打包 EXE 需要 PyInstaller
+
+### 运行引擎测试
 
 ```bash
-# 引擎测试
-cd engine && go test ./...
-
-# 构建 macOS App（会把 VERSION 同步进 Info.plist）
-cd .. && ./macos/build.sh
-codesign --force --deep -s - macos/ImageToSecurePDF.app
-open macos/ImageToSecurePDF.app
+cd engine
+go test ./...
 ```
 
-Windows 前端：
+### 构建 macOS DMG
+
+```bash
+export PATH=/tmp/gotoolchain/bin:$PATH
+MACOS_ARCH=universal ./macos/build_dmg.sh
+```
+
+支持的 `MACOS_ARCH` 值为 `arm64`、`x86_64` 和 `universal`。构建脚本会同步根目录 `VERSION`，复制应用图标和本地化 Finder 名称，并对 DMG 内的 App 做严格签名校验。
+
+### 构建 Windows EXE
+
+在 Windows PowerShell 中运行：
+
+```powershell
+.\windows\build.ps1
+```
+
+也可以双击或在命令提示符中运行：
 
 ```bat
+windows\build.bat
+```
+
+输出文件为 `dist\ImageToSecurePDF.exe`。Go 引擎会以内置二进制方式打入 EXE，用户不需要单独安装 Go。
+
+### 构建 Linux 便携包
+
+```bash
+./scripts/package-linux.sh amd64
+./scripts/package-linux.sh arm64
+```
+
+生成的 tar.gz 包含启动器、PySide6 前端、对应架构的 Go 引擎和运行说明。安装 PySide6 后即可运行包内的 `ImageToSecurePDF` 启动器。
+
+Linux 也可以直接从源码运行：
+
+```bash
+python3 -m pip install -r windows/requirements.txt
+python3 run_desktop.py
+```
+
+### 直接运行共享引擎
+
+```bash
 cd engine
-set GOOS=windows
-set GOARCH=amd64
-go build -o ..\windows\imgtopdf-helper.exe .
+go build -trimpath -ldflags="-s -w" -o ../imgtopdf-helper .
 
-cd ..\windows
-python -m pip install -r requirements.txt
-python app.py
+./imgtopdf-helper build \
+  --src ./photos.zip \
+  --archive-pass '压缩包密码' \
+  --pdf-pass 'PDF打开密码' \
+  --out ./photos.pdf \
+  --target-mb 20 \
+  --max-edge 1600 \
+  --page image
 ```
 
-## CLI 用法
+`--page image` 表示按原图像素长宽比生成页面。也可以使用 `--page fit` 或 `--page paper`。当使用 `paper` 时，再通过 `--paper A4`、`A5`、`Letter` 或 `Legal` 指定固定纸张。
+
+## 架构
+
+```text
+macOS AppKit ───────┐
+                    ├── JSON Lines ── shared Go engine
+Windows PySide6 ────┤                  list / thumb / build / cancel / version
+Linux PySide6 ──────┘
+```
+
+目录说明：
+
+```text
+engine/                 共享 Go 引擎和单元测试
+macos/                  macOS AppKit 前端、图标和 DMG 脚本
+windows/                Windows/Linux PySide6 前端和 EXE 脚本
+scripts/                Linux 便携包和跨平台辅助脚本
+shared/                 配置契约与消息表
+tests/                  测试数据生成脚本
+docs/screenshots/       README 使用的界面截图
+docs/                   方案、决策、审查和回归记录
+```
+
+## 数据安全与隐私
+
+- 默认不联网
+- 不包含遥测、广告或统计服务
+- 压缩包密码和 PDF 密码只存在于当前进程内
+- 日志和错误报告会主动排除密码内容
+- 输出失败时使用临时文件，完成后再原子替换目标文件
+- 生成失败不会覆盖已有的有效 PDF
+- 开源许可证为 MIT
+
+## 测试与质量检查
+
+每次发布前至少执行：
 
 ```bash
-imgtopdf-helper build \
-  --src photos.rar --archive-pass '包密码' \
-  --pdf-pass '打开密码' --out out.pdf \
-  --target-mb 20 --max-edge 1600 --page fit
+cd engine && go test ./...
+python3 -m compileall -q windows run_desktop.py
+bash -n scripts/package-linux.sh
 ```
 
-向 stdin 写 `{"type":"cancel"}\n` 可取消正在运行的任务。
+GitHub Actions 会在 Linux、Windows 和 macOS runner 上测试共享引擎，并构建 Windows EXE、Linux 便携包和 macOS DMG。
 
-## 重新生成测试数据
+## 贡献
 
-```bash
-# 生成 24 张 JPEG，再打成带密码 ZIP（需要 go 与 zip）
-go run tests/gen_images.go tests/fixtures/images 24
-cd tests/fixtures && zip -P Test123456 -q -r photos_encrypted.zip images
-```
+请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。功能改动应同时补充测试或说明无法自动化测试的原因。界面改动建议附上中英文截图，并说明测试平台和架构。
 
-## 实测
-
-- 24 张加密 ZIP 图片 → 995 KB / 24 页 AES-256 PDF，1.4 秒
-- macOS 完整界面自检：`SELFTEST PASS: 24 pages / 3.4 MB / 400ms`
-- `go test ./...` 全过
-
-## 隐私
-
-无遥测、无统计、无网络请求。密码不会写入日志或错误报告。
+安全问题请阅读 [SECURITY.md](SECURITY.md)，不要直接在公开 Issue 中发布密码、样例文件或可利用漏洞细节。
 
 ## 许可
 
-MIT © 2026 borisKP
+MIT License。Copyright © 2026 borisKP。

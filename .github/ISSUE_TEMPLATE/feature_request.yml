@@ -1,0 +1,36 @@
+name: 功能建议
+description: 提议一个清晰、可验证的新功能
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 说明当前流程中的困难或缺口
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 描述你希望看到的行为和界面
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案
+      description: 请说明你目前尝试过的替代方式
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 目标平台
+      options:
+        - 全平台
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true

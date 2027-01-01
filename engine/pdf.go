@@ -3,10 +3,13 @@ package main
 import (
 	"bytes"
 	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 type pdfObj struct {
@@ -29,19 +32,21 @@ func pageBox(p processedPage, o Options) (pageW, pageH, drawW, drawH, x, y float
 		if o.DpiSource == "fixed" && o.FixedDpi > 0 {
 			dx, dy = o.FixedDpi, o.FixedDpi
 		}
+		// Use one scale for both axes.  A few images carry different X/Y DPI
+		// metadata even though their pixel geometry is normal.  Applying those
+		// values independently would skew the PDF page away from the original
+		// image aspect ratio.  The page size follows pixels, with DPI providing
+		// only the physical scale.
+		if dx <= 0 {
+			dx = dy
+		}
 		if dx <= 0 {
 			dx = o.DefaultDpi
-		}
-		if dy <= 0 {
-			dy = o.DefaultDpi
 		}
 		if dx <= 0 {
 			dx = 96
 		}
-		if dy <= 0 {
-			dy = 96
-		}
-		pageW, pageH = float64(p.origW)/dx*72, float64(p.origH)/dy*72
+		pageW, pageH = float64(p.origW)/dx*72, float64(p.origH)/dx*72
 		if o.MaxLongEdgeMm > 0 {
 			limit := o.MaxLongEdgeMm * 72 / 25.4
 			longest := pageW
@@ -104,6 +109,26 @@ func pageBox(p processedPage, o Options) (pageW, pageH, drawW, drawH, x, y float
 }
 
 func pdfString(s string) string {
+	// PDFDocEncoding cannot represent Chinese and many other Unicode scripts.
+	// Use UTF-16BE with a BOM for non-ASCII text, encoded as a PDF hex string.
+	if utf8.ValidString(s) {
+		ascii := true
+		for _, r := range s {
+			if r > 0x7f {
+				ascii = false
+				break
+			}
+		}
+		if !ascii {
+			units := utf16.Encode([]rune(s))
+			data := make([]byte, 2+2*len(units))
+			data[0], data[1] = 0xfe, 0xff
+			for i, u := range units {
+				binary.BigEndian.PutUint16(data[2+i*2:], u)
+			}
+			return "<" + hex.EncodeToString(data) + ">"
+		}
+	}
 	r := strings.NewReplacer("\\", "\\\\", "(", "\\(", ")", "\\)", "\r", " ", "\n", " ")
 	return "(" + r.Replace(s) + ")"
 }
@@ -179,7 +204,7 @@ func buildPDF(pages []processedPage, o Options) []pdfObj {
 
 func renderPDF(objs []pdfObj, enc *pdfEncryption, encryptObjNum int) ([]byte, error) {
 	var buf bytes.Buffer
-	buf.WriteString("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+	buf.WriteString("%PDF-2.0\n%\xe2\xe3\xcf\xd3\n")
 	offsets := make([]int, 0, len(objs)+1)
 	offsets = append(offsets, 0)
 	for i, o := range objs {
@@ -189,6 +214,9 @@ func renderPDF(objs []pdfObj, enc *pdfEncryption, encryptObjNum int) ([]byte, er
 			data = enc.encryptStream(data)
 		}
 		dict := o.dict
+		if enc != nil && !o.skipEncrypt {
+			dict = enc.encryptStrings(dict)
+		}
 		if strings.Contains(dict, "%LEN%") {
 			dict = strings.ReplaceAll(dict, "%LEN%", fmt.Sprintf("%d", len(data)))
 		}

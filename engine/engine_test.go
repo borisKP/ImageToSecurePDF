@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,6 +44,44 @@ func TestNaturalLessOrder(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("natural order: got %v, want %v", got, want)
 		}
+	}
+}
+
+func TestNaturalLessUnicodeAndLargeNumbers(t *testing.T) {
+	got := []string{"图10.jpg", "图2.jpg", "图1.jpg", "图0000000000000000000000000000000000000001.jpg"}
+	for i := 1; i < len(got); i++ {
+		for j := i; j > 0 && naturalLess(got[j], got[j-1]); j-- {
+			got[j], got[j-1] = got[j-1], got[j]
+		}
+	}
+	if got[0] != "图1.jpg" || got[1] != "图0000000000000000000000000000000000000001.jpg" || got[2] != "图2.jpg" || got[3] != "图10.jpg" {
+		t.Fatalf("unicode natural order: got %v", got)
+	}
+}
+
+func TestApplyOrientationSevenNonSquare(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 2; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(x + 1), G: uint8(y + 1), A: 255})
+		}
+	}
+	got := applyOrientation(src, 7)
+	if got.Bounds().Dx() != 3 || got.Bounds().Dy() != 2 {
+		t.Fatalf("orientation 7 bounds = %v", got.Bounds())
+	}
+	if c := got.At(0, 0); c != (color.RGBA{R: 2, G: 3, A: 255}) {
+		t.Fatalf("orientation 7 top-left = %#v", c)
+	}
+}
+
+func TestPDFStringUsesUTF16ForUnicode(t *testing.T) {
+	s := pdfString("测试合集")
+	if !strings.HasPrefix(s, "<feff") {
+		t.Fatalf("unicode PDF string = %q", s)
+	}
+	if strings.Contains(s, "测试合集") {
+		t.Fatal("unicode PDF string was emitted as raw UTF-8")
 	}
 }
 
@@ -93,10 +132,45 @@ func TestProcessImageRespectsMaxEdge(t *testing.T) {
 	}
 }
 
+func TestManualRotationChangesPageDimensions(t *testing.T) {
+	p, err := processImageExWithRotation(testJPEG(t, 320, 160), "rotated.jpg", 1600, 2*1024*1024, 82,
+		false, "auto", 96, 150, 0, 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.w != 160 || p.h != 320 || p.origW != 160 || p.origH != 320 {
+		t.Fatalf("manual rotation dimensions = %dx%d (orig %dx%d)", p.w, p.h, p.origW, p.origH)
+	}
+}
+
 func TestReadDPI(t *testing.T) {
 	x, y := readDPI(testJPEG(t, 16, 16))
 	if x != 96 || y != 96 {
 		t.Fatalf("default DPI = %v/%v, want 96/96", x, y)
+	}
+}
+
+func TestImagePageKeepsOriginalAspectRatio(t *testing.T) {
+	p := processedPage{origW: 1200, origH: 800, w: 600, h: 400, dpiX: 300, dpiY: 72}
+	w, h, _, _, _, _ := pageBox(p, Options{PageMode: "image", DefaultDpi: 96})
+	if got, want := w/h, float64(p.origW)/float64(p.origH); math.Abs(got-want) > 1e-9 {
+		t.Fatalf("image page ratio = %.8f, want %.8f", got, want)
+	}
+}
+
+func TestCollectSingleImage(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "one.jpg")
+	if err := os.WriteFile(path, testJPEG(t, 24, 12), 0644); err != nil {
+		t.Fatal(err)
+	}
+	entries, cleanup, err := collectSources(path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	if len(entries) != 1 || entries[0].name != "one.jpg" {
+		t.Fatalf("single image input returned %#v", entries)
 	}
 }
 
@@ -155,9 +229,12 @@ func TestRunJobEndToEndWithBookmarksAndPaper(t *testing.T) {
 		t.Fatalf("expected exactly one skipped image, got %d", len(j.getWarnings()))
 	}
 	data, _ := os.ReadFile(out)
-	for _, want := range []string{"%PDF-", "/Encrypt", "/DCTDecode", "/MediaBox", "/Outlines", "测试合集"} {
+	for _, want := range []string{"%PDF-2.0", "/Encrypt", "/DCTDecode", "/MediaBox", "/Outlines"} {
 		if !bytes.Contains(data, []byte(want)) {
 			t.Fatalf("PDF missing %q", want)
 		}
+	}
+	if bytes.Contains(data, []byte("测试合集")) {
+		t.Fatal("encrypted PDF leaked raw Unicode metadata")
 	}
 }

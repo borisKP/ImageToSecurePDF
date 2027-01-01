@@ -2,5 +2,5 @@ package main
 
 const (
 	ProductName = "ImageToSecurePDF"
-	AppVersion  = "3.0.0-alpha.1"
+	AppVersion  = "1.0.0"
 )

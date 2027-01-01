@@ -51,6 +51,8 @@ type Options struct {
 	ErrorLogPath string `json:"errorLogPath"`
 	Lang         string `json:"lang"`
 	Order        []int  `json:"order,omitempty"`
+	Rotations    []int  `json:"rotations,omitempty"`
+	Mirrors      []int  `json:"mirrors,omitempty"`
 }
 
 type JobStatus struct {
@@ -243,7 +245,7 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 		o.Quality = 82
 	}
 	if o.PageMode == "" {
-		o.PageMode = "fit"
+		o.PageMode = "image"
 	}
 	if o.Paper == "" {
 		o.Paper = "A4"
@@ -262,9 +264,6 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	}
 	if o.SecurityMethod != "aes256" {
 		return "", 0, 0, 0, E("err.method", "Only aes256 is supported in this prototype")
-	}
-	if !o.AllowPrint && !o.AllowCopy && !o.AllowModify && !o.AllowAnnotate {
-		o.AllowPrint, o.AllowCopy, o.AllowModify, o.AllowAnnotate = true, true, true, true
 	}
 	applyPreset(&o)
 	lossless := o.CompressionMode == "lossless"
@@ -308,7 +307,7 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 
 	workers := o.Workers
 	if workers <= 0 {
-		workers = runtime.NumCPU() / 2
+		workers = runtime.NumCPU()
 		if workers < 2 {
 			workers = 2
 		}
@@ -324,10 +323,12 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	}
 
 	type imageTask struct {
-		idx  int
-		name string
-		raw  []byte
-		err  error
+		idx      int
+		name     string
+		raw      []byte
+		err      error
+		rotation int
+		mirror   int
 	}
 	type pageResult struct {
 		page *processedPage
@@ -349,8 +350,8 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 				} else if isCancelled() {
 					results[t.idx] = pageResult{err: E("err.cancelled", "Job cancelled")}
 				} else {
-					p, e := processImageEx(t.raw, t.name, o.MaxEdge, perImage, o.Quality,
-						lossless, o.DpiSource, o.DefaultDpi, o.FixedDpi, o.MaxLongEdgeMm)
+					p, e := processImageExWithTransform(t.raw, t.name, o.MaxEdge, perImage, o.Quality,
+						lossless, o.DpiSource, o.DefaultDpi, o.FixedDpi, o.MaxLongEdgeMm, t.rotation, t.mirror)
 					results[t.idx] = pageResult{page: p, err: e}
 				}
 				d := int(doneCount.Add(1))
@@ -381,7 +382,15 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 				err: EW("err.readImageBody", "Could not decode “{0}”: {1}", err, A(e.name, err)...)}
 			continue
 		}
-		tasks <- imageTask{idx: i, name: e.name, raw: raw}
+		rotation := 0
+		if e.index >= 0 && e.index < len(o.Rotations) {
+			rotation = o.Rotations[e.index]
+		}
+		mirror := 0
+		if e.index >= 0 && e.index < len(o.Mirrors) {
+			mirror = o.Mirrors[e.index]
+		}
+		tasks <- imageTask{idx: i, name: e.name, raw: raw, rotation: rotation, mirror: mirror}
 	}
 	close(tasks)
 	wg.Wait()
@@ -418,6 +427,9 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 		ownerPass = o.PDFPass + "-owner"
 	}
 	for attempt := 0; attempt < 4; attempt++ {
+		if isCancelled() {
+			return "", 0, 0, 0, E("err.cancelled", "Job cancelled")
+		}
 		rounds++
 		objs := buildPDF(pages, o)
 		encObjNum := 0
@@ -451,12 +463,44 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 		}
 	}
 
+	if isCancelled() {
+		return "", 0, 0, 0, E("err.cancelled", "Job cancelled")
+	}
 	j.updateMsg(95, M("engine.writing", "Writing output file…"))
 	if err := os.MkdirAll(filepath.Dir(o.OutPath), 0755); err != nil {
 		return "", 0, 0, 0, err
 	}
-	if err := os.WriteFile(o.OutPath, final, 0644); err != nil {
+	// Write beside the destination and rename only after the complete PDF is
+	// on disk. A failed run cannot leave a half-written output file.
+	tmp, err := os.CreateTemp(filepath.Dir(o.OutPath), ".imgtopdf-*.tmp")
+	if err != nil {
 		return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
+	}
+	tmpPath := tmp.Name()
+	defer os.Remove(tmpPath)
+	if _, err := tmp.Write(final); err != nil {
+		_ = tmp.Close()
+		return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
+	}
+	if err := tmp.Chmod(0644); err != nil {
+		_ = tmp.Close()
+		return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
+	}
+	if err := tmp.Close(); err != nil {
+		return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
+	}
+	if err := os.Rename(tmpPath, o.OutPath); err != nil {
+		// Unix rename replaces an existing path atomically. Windows refuses
+		// that operation, so remove the old destination and retry there.
+		if runtime.GOOS != "windows" {
+			return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
+		}
+		if removeErr := os.Remove(o.OutPath); removeErr != nil && !os.IsNotExist(removeErr) {
+			return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", removeErr, A(removeErr)...)
+		}
+		if retryErr := os.Rename(tmpPath, o.OutPath); retryErr != nil {
+			return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", retryErr, A(retryErr)...)
+		}
 	}
 	st, _ := os.Stat(o.OutPath)
 	var sz int64

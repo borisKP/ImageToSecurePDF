@@ -3,8 +3,8 @@ import Foundation
 
 // Single source of truth for the UI version. build_macos.sh reads src/VERSION
 // and writes the matching CFBundleShortVersionString into Info.plist.
-let UIAppVersion = "3.0.0-alpha.1"
-let UIAppVersionShort = "v3.0.0-alpha.1"
+let UIAppVersion = "1.0.0"
+let UIAppVersionShort = "v1.0.0"
 
 // MARK: - Localization
 //
@@ -23,28 +23,35 @@ enum Lang: String, CaseIterable {
 private var currentLang: Lang = .zh
 
 private let ZH: [String: String] = [
-    "appTitle": "图片合集 → 加密 PDF",
+    "appTitle": "图片合集转加密 PDF",
+    "stepSource": "①  来源   →", "stepPreview": "②  排序与预览   →", "stepOutput": "③  安全输出",
     "subtitle": "选择加密压缩包或图片文件夹 · 调整页序 · 一键生成适合微信分享的加密 PDF",
     "srcLabel": "图片来源", "srcPlaceholder": "点「选择压缩包」或「选择文件夹」",
-    "btnArchive": "选择压缩包…", "btnFolder": "选择文件夹…", "btnLoad": "读取图片清单",
+    "btnArchive": "添加压缩包", "btnFolder": "添加文件夹", "btnLoad": "读取清单",
     "passLabel": "压缩包密码", "passPlaceholder": "7z / ZIP / RAR 密码（未加密可留空）",
     "passHintArchive": "支持 7z / ZIP / RAR（含 RAR5）加密包；密码只在本机使用，不会保存",
     "passHintFolder": "图片文件夹无需密码；支持 JPG / PNG / GIF / BMP / TIFF / WebP",
     "showPass": "显示密码",
-    "listHeader": "图片清单（可拖拽调整顺序，即 PDF 页序）",
-    "listHeaderEdited": "图片清单（已自定义顺序 · 即 PDF 页序）",
-    "btnTop": "顶", "btnUp": "上", "btnDown": "下", "btnBottom": "底",
-    "colNo": "#", "colName": "文件名", "colPath": "所在位置 / 包内路径", "colSize": "原图大小",
+    "listHeader": "图片清单 · 勾选并拖拽排序",
+    "listHeaderEdited": "图片清单 · 已自定义页序",
+    "btnTop": "顶", "btnUp": "上移", "btnDown": "下移", "btnBottom": "底",
+    "colNo": "#", "colName": "文件名", "colPath": "路径", "colSize": "原图大小",
     "previewHeader": "图片预览与位置信息", "previewToggle": "显示图片预览",
+    "btnRotateLeft": "左转", "btnRotateRight": "右转", "btnMirrorH": "水平", "btnMirrorV": "垂直",
     "previewOff": "图片预览已关闭\n\n不解码图片，也不在磁盘生成任何临时预览文件。\n位置信息仍在下方显示，可继续复制路径或在访达中显示。\n\n需要看图时勾选右上角「显示图片预览」，\n或使用菜单「显示 → 显示图片预览」（⌘⇧P）。",
     "offSuffix": "\n图片预览已关闭（不读取图像内容）",
     "btnPrev": "← 上一张", "btnNext": "下一张 →", "btnCopyPath": "复制路径", "btnReveal": "在访达中显示",
-    "pdfPassLabel": "PDF 密码", "pdfPassPlaceholder": "生成的 PDF 打开密码", "pdfPassHint": "留空表示不加密",
+    "pdfPassLabel": "打开密码", "pdfPassPlaceholder": "生成的 PDF 打开密码", "pdfPassConfirmLabel": "确认密码", "pdfPassConfirmPlaceholder": "再次输入打开密码", "pdfPassHint": "留空表示不加密",
+    "permissionLabel": "权限限制", "permissionReadOnly": "仅允许阅读（禁止打印、复制和编辑）", "permissionReadPrint": "允许阅读和打印", "permissionAll": "完全允许",
+    "presetMobile": "手机阅读尺寸", "presetCompact": "压缩尺寸",
+    "securityTitle": "PDF 安全", "compressionTitle": "压缩策略", "outputTitle": "输出文件",
     "targetLabel": "目标体积", "mbLabel": "MB", "edgeLabel": "长边", "pxLabel": "px",
+    "pageModeLabel": "页面", "pageModeImage": "原图比例", "pageModeFit": "按原图比例适配", "pageModePaper": "统一纸张",
+    "paperLabel": "纸张",
     "qualityLabel": "画质",
-    "outLabel": "输出文件", "outPlaceholder": "", "btnChooseOut": "选择保存位置…",
+    "outLabel": "输出路径", "outPlaceholder": "", "btnChooseOut": "浏览…",
     "btnStart": "开始生成 PDF", "btnStop": "停止",
-    "btnShowResult": "在访达中显示成品", "btnOpenResult": "用「预览」打开",
+    "btnShowResult": "显示成品", "btnOpenResult": "打开预览",
     "statusReady": "准备就绪", "statusReading": "正在读取压缩包清单…",
     "statusGenerating": "正在生成…", "statusCopied": "已复制路径到剪贴板", "statusStopped": "已停止",
     "appSystem": "跟随系统", "appLight": "浅色", "appDark": "深色",
@@ -56,14 +63,17 @@ private let ZH: [String: String] = [
     "ctxBottom": "置底（设为最后一页）", "ctxCopy": "复制路径", "ctxReveal": "在访达中显示",
     "ctxRemove": "从清单移除（不生成这一页）", "ctxRestore": "恢复默认顺序与全部图片",
     "ctxReverse": "倒序排列",
+    "ctxRotateLeft": "当前图片左转 90°", "ctxRotateRight": "当前图片右转 90°",
+    "ctxRotateAllLeft": "全部图片左转 90°", "ctxRotateAllRight": "全部图片右转 90°",
     "qPoor": "较差", "qFair": "一般", "qMedium": "中等", "qGood": "良好",
     "qFine": "优良", "qBest": "极佳",
     "infoSelect": "点击「读取图片清单」查看图片，然后选中任意一行。",
     "infoSelectOff": "图片预览已关闭。读取清单后选中任意一行，仍可查看它的位置信息。",
     "infoReading": "正在读取第 %d 张…",
     "infoArchive": "包内路径", "infoDisk": "磁盘路径",
-    "infoPage": "第 %d / %d 张 · ", "infoSize": "原图大小：",
+    "infoPage": "第 %d / %d 张 · ", "infoSize": "原图大小：", "infoSelectedCount": "已选择 %d 张图片",
     "infoDimensions": "原始尺寸 %d × %d · %.1f MB", "infoRotation": "，EXIF 方向已自动转正（%d）",
+    "infoManualRotation": "，手动旋转 %d°",
     "infoFailed": "预览失败：",
     "logReady": "就绪。所有处理均在本机完成，不联网、不上传文件。",
     "logSelected": "已选择：", "logListOk": "清单读取成功：%d 张图片，来源类型 ",
@@ -78,16 +88,20 @@ private let ZH: [String: String] = [
     "logMove": "已把第 %d 张移到第 %d 页", "logRemove": "已移除第 %d 张，剩余 %d 张",
     "logRestore": "已恢复默认顺序与全部图片", "logReverse": "已倒序排列",
     "logDrag": "清单顺序已更新，PDF 将按此顺序生成",
+    "logRotateSelected": "第 %d 张已旋转到 %d°", "logRotateAll": "全部图片已向右旋转 90°",
+    "logPresetMobile": "手机阅读尺寸 · 10 MB · 1200 px · 70",
+    "logPresetCompact": "压缩尺寸 · 5 MB · 1000 px · 58",
     "errNoSource": "请先选择来源并读取图片清单", "errNoOut": "请填写输出文件路径",
     "errTarget": "目标体积请填 1–500 MB", "errEdge": "长边请填 400–6000 px",
     "errQuality": "画质请填 25–95", "errNoSrcShort": "请先选择压缩包或文件夹",
+    "errPasswordMismatch": "两次输入的 PDF 密码不一致",
     "pickArchive": "选择加密压缩包", "pickArchiveMsg": "支持 .7z / .zip / .rar（含 RAR5）加密压缩包",
     "pickFolder": "选择存放图片的文件夹", "pickOut": "保存 PDF 到",
     "aboutTitle": "关于 ImageToSecurePDF", "aboutVersion": "版本 Version",
     "aboutDeveloper": "开发者：aibanana", "aboutLicense": "MIT 开源许可 · 完全离线运行 · 不上传任何文件",
     "aboutDesc": "把加密压缩包 / 文件夹里的图片，按你的顺序合成适合微信分享的加密 PDF。",
     "aboutClose": "关闭", "menuWindow": "窗口", "menuQueue": "任务队列",
-    "btnAddQueue": "加入队列", "btnQueue": "任务队列…",
+    "btnAddQueue": "加入队列", "btnQueue": "任务队列",
     "writeLogCheck": "失败时输出报告", "tipLogCheck": "生成失败或有图片被跳过时，在 PDF 所在文件夹自动写出一份 .log 报告；全部成功则不生成。",
     "tipEdge": "长边 = 每张图片缩放后最长一边的像素数。\n\n调大：文字更清晰、画质更好，但文件更大、处理更慢。\n调小：文件更小、微信更好发，但小字可能发糊。\n\n照片/风景建议 1600；单据、截图、带小字的扫描件建议 2000–3000 并调大目标体积。\n目标体积和长边共同决定最终清晰度：软件会先按长边缩放，再在不超目标体积的前提下挑最高画质。",
     "queueTitle": "任务队列 · 多任务并行", "queueColNo": "#", "queueColName": "任务",
@@ -103,7 +117,7 @@ private let ZH: [String: String] = [
     "statusNeedPass": "请填写压缩包密码后点「读取图片清单」",
     "statusDone": "完成：%d 页 · %@ · 耗时 %@",
     "statusDoneWarn": "完成（有 %d 张跳过）：%d 页 · %@",
-    "tipVersion": "当前版本 3.0.0-alpha.1 · 点击菜单栏「关于」查看完整信息",
+    "tipVersion": "当前版本 1.0.0 · 点击菜单栏「关于」查看完整信息",
 
     // --- Generated file names (follow the interface language) -------------
     "outSuffix": "_压缩加密", "reportSuffix": "_错误报告.log",
@@ -182,28 +196,35 @@ private let ZH: [String: String] = [
 ]
 
 private let EN: [String: String] = [
-    "appTitle": "Images → Encrypted PDF",
+    "appTitle": "Images to Encrypted PDF",
+    "stepSource": "①  Source   →", "stepPreview": "②  Sort & Preview   →", "stepOutput": "③  Secure Output",
     "subtitle": "Pick an encrypted archive or a folder · reorder pages · export a WeChat-friendly encrypted PDF",
     "srcLabel": "Source", "srcPlaceholder": "Use “Choose Archive” or “Choose Folder”",
-    "btnArchive": "Archive…", "btnFolder": "Folder…", "btnLoad": "Read List",
+    "btnArchive": "Archive", "btnFolder": "Folder", "btnLoad": "Read List",
     "passLabel": "Archive Pass", "passPlaceholder": "7z / ZIP / RAR password (blank if none)",
     "passHintArchive": "Encrypted 7z / ZIP / RAR (incl. RAR5); password stays local, never saved",
     "passHintFolder": "No password needed for folders; JPG / PNG / GIF / BMP / TIFF / WebP",
     "showPass": "Show",
-    "listHeader": "Images (drag to reorder = PDF page order)",
-    "listHeaderEdited": "Images (custom order = PDF page order)",
-    "btnTop": "Top", "btnUp": "Up", "btnDown": "Dn", "btnBottom": "End",
-    "colNo": "#", "colName": "File", "colPath": "Location / path in archive", "colSize": "Size",
+    "listHeader": "Image queue · tick and drag to order",
+    "listHeaderEdited": "Image queue · custom page order",
+    "btnTop": "Top", "btnUp": "Up", "btnDown": "Down", "btnBottom": "End",
+    "colNo": "#", "colName": "File", "colPath": "Path", "colSize": "Size",
     "previewHeader": "Preview & location", "previewToggle": "Show preview",
+    "btnRotateLeft": "Rotate L", "btnRotateRight": "Rotate R", "btnMirrorH": "Mirror H", "btnMirrorV": "Mirror V",
     "previewOff": "Image preview is off\n\nNo image is decoded and no temporary preview file is written.\nLocation details below still work, including copy path and reveal.\n\nTick “Show preview” above, or use the menu\nView → Show Image Preview (⌘⇧P).",
     "offSuffix": "\nPreview off (image content not read)",
     "btnPrev": "← Prev", "btnNext": "Next →", "btnCopyPath": "Copy Path", "btnReveal": "Reveal",
-    "pdfPassLabel": "PDF Pass", "pdfPassPlaceholder": "PDF password", "pdfPassHint": "Blank = plain",
+    "pdfPassLabel": "Password", "pdfPassPlaceholder": "PDF password", "pdfPassConfirmLabel": "Confirm", "pdfPassConfirmPlaceholder": "Re-enter PDF password", "pdfPassHint": "Blank = plain",
+    "permissionLabel": "Permissions", "permissionReadOnly": "Read only (no print, copy or edit)", "permissionReadPrint": "Read and print", "permissionAll": "Allow all",
+    "presetMobile": "Phone size", "presetCompact": "Compact size",
+    "securityTitle": "PDF Security", "compressionTitle": "Compression", "outputTitle": "Output File",
     "targetLabel": "Target", "mbLabel": "MB", "edgeLabel": "Edge", "pxLabel": "px",
+    "pageModeLabel": "Page", "pageModeImage": "Original ratio", "pageModeFit": "Fit original ratio", "pageModePaper": "Fixed paper",
+    "paperLabel": "Paper",
     "qualityLabel": "Quality",
-    "outLabel": "Output", "outPlaceholder": "", "btnChooseOut": "Choose Location…",
+    "outLabel": "Path", "outPlaceholder": "", "btnChooseOut": "Browse…",
     "btnStart": "Generate PDF", "btnStop": "Stop",
-    "btnShowResult": "Show in Finder", "btnOpenResult": "Open in Preview",
+    "btnShowResult": "Show result", "btnOpenResult": "Preview",
     "statusReady": "Ready", "statusReading": "Reading archive contents…",
     "statusGenerating": "Generating…", "statusCopied": "Path copied to clipboard", "statusStopped": "Stopped",
     "appSystem": "System", "appLight": "Light", "appDark": "Dark",
@@ -215,14 +236,17 @@ private let EN: [String: String] = [
     "ctxBottom": "Move to Bottom (last page)", "ctxCopy": "Copy Path", "ctxReveal": "Reveal in Finder",
     "ctxRemove": "Remove from List (skip this page)", "ctxRestore": "Restore Default Order & All Images",
     "ctxReverse": "Reverse Order",
+    "ctxRotateLeft": "Rotate Current Left 90°", "ctxRotateRight": "Rotate Current Right 90°",
+    "ctxRotateAllLeft": "Rotate All Left 90°", "ctxRotateAllRight": "Rotate All Right 90°",
     "qPoor": "Poor", "qFair": "Fair", "qMedium": "Medium", "qGood": "Good",
     "qFine": "Excellent", "qBest": "Superb",
     "infoSelect": "Click “Read Image List”, then select a row to preview it.",
     "infoSelectOff": "Preview is off. After reading the list, select a row to see its location.",
     "infoReading": "Reading image %d…",
     "infoArchive": "In archive", "infoDisk": "On disk",
-    "infoPage": "%d / %d · ", "infoSize": "File size: ",
+    "infoPage": "%d / %d · ", "infoSize": "File size: ", "infoSelectedCount": "%d images selected",
     "infoDimensions": "%d × %d · %.1f MB", "infoRotation": ", EXIF orientation fixed (%d)",
+    "infoManualRotation": ", manual rotation %d°",
     "infoFailed": "Preview failed: ",
     "logReady": "Ready. Everything runs locally; no network, no uploads.",
     "logSelected": "Selected: ", "logListOk": "List loaded: %d images, source type ",
@@ -237,16 +261,20 @@ private let EN: [String: String] = [
     "logMove": "Moved image %d to page %d", "logRemove": "Removed image %d, %d remaining",
     "logRestore": "Restored default order and all images", "logReverse": "Order reversed",
     "logDrag": "List order updated; the PDF will follow it",
+    "logRotateSelected": "Image %d rotated to %d°", "logRotateAll": "All images rotated right 90°",
+    "logPresetMobile": "Phone reading · 10 MB · 1200 px · 70",
+    "logPresetCompact": "Smaller file · 5 MB · 1000 px · 58",
     "errNoSource": "Choose a source and read the image list first", "errNoOut": "Enter an output file path",
     "errTarget": "Target size must be 1–500 MB", "errEdge": "Long edge must be 400–6000 px",
     "errQuality": "Quality must be 25–95", "errNoSrcShort": "Choose an archive or folder first",
+    "errPasswordMismatch": "The two PDF passwords do not match",
     "pickArchive": "Choose Encrypted Archive", "pickArchiveMsg": "Encrypted .7z / .zip / .rar (incl. RAR5)",
     "pickFolder": "Choose an Image Folder", "pickOut": "Save PDF As",
     "aboutTitle": "About ImageToSecurePDF", "aboutVersion": "Version",
     "aboutDeveloper": "Developer: aibanana", "aboutLicense": "MIT license · fully offline · nothing is uploaded",
     "aboutDesc": "Turn images in encrypted archives or folders into a WeChat-friendly, password-protected PDF in the order you choose.",
     "aboutClose": "Close", "menuWindow": "Window", "menuQueue": "Task Queue",
-    "btnAddQueue": "Add to Queue", "btnQueue": "Task Queue…",
+    "btnAddQueue": "Add Queue", "btnQueue": "Queue",
     "writeLogCheck": "Write report on failure", "tipLogCheck": "When a job fails or images are skipped, a .log diagnostic file is written next to the PDF. Nothing is written on a clean run.",
     "tipEdge": "Long edge = the pixel length of the longest side after scaling each image.\n\nLarger: sharper text and better quality, but a bigger file and slower processing.\nSmaller: smaller file, easier to send on WeChat, but small text may blur.\n\nUse 1600 for photos; use 2000–3000 plus a larger target size for receipts, screenshots and scans with fine print.\nTogether with the target size, this decides final sharpness: images are scaled first, then encoded at the highest quality that fits the budget.",
     "queueTitle": "Task Queue · Parallel Jobs", "queueColNo": "#", "queueColName": "Job",
@@ -262,7 +290,7 @@ private let EN: [String: String] = [
     "statusNeedPass": "Enter the archive password, then click “Read List”",
     "statusDone": "Done: %d pages · %@ · %@",
     "statusDoneWarn": "Done (%d skipped): %d pages · %@",
-    "tipVersion": "Version 3.0.0-alpha.1 · See the About panel for details",
+    "tipVersion": "Version 1.0.0 · See the About panel for details",
 
     // --- Generated file names (follow the interface language) -------------
     "outSuffix": "_encrypted", "reportSuffix": "_error_report.log",
@@ -381,6 +409,8 @@ struct ImageItem {
     let path: String
     let size: Int64
     let sizeText: String
+    var rotation: Int = 0
+    var mirrorMask: Int = 0
 }
 
 // MARK: - Bridge to the Go engine (child process, stdout JSON lines)
@@ -472,9 +502,109 @@ final class Bridge {
 
 final class RootView: NSView {
     weak var controller: AppController?
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let background = dark
+            ? NSColor(calibratedRed: 0.055, green: 0.075, blue: 0.105, alpha: 1)
+            : NSColor(calibratedRed: 0.935, green: 0.955, blue: 0.975, alpha: 1)
+        background.setFill()
+        bounds.fill()
+
+        let accent = NSColor.systemTeal.withAlphaComponent(dark ? 0.78 : 0.90)
+        accent.setFill()
+        NSRect(x: 0, y: bounds.height - 3, width: bounds.width, height: 3).fill()
+    }
+
     override func layout() {
         super.layout()
         controller?.layoutAll(bounds)
+    }
+}
+
+/// Flat section surfaces shared by the source, preview, settings and footer
+/// regions. The same geometry is used in light and dark appearance, with only
+/// the palette changing.
+final class FlatPanelView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let fill = dark
+            ? NSColor(calibratedRed: 0.085, green: 0.115, blue: 0.155, alpha: 1)
+            : NSColor(calibratedRed: 0.985, green: 0.992, blue: 0.998, alpha: 1)
+        let border = dark
+            ? NSColor(calibratedRed: 0.18, green: 0.27, blue: 0.34, alpha: 1)
+            : NSColor(calibratedRed: 0.78, green: 0.84, blue: 0.89, alpha: 1)
+        let r = bounds.insetBy(dx: 0.5, dy: 0.5)
+        let path = NSBezierPath(roundedRect: r, xRadius: 12, yRadius: 12)
+        fill.setFill(); path.fill()
+        border.setStroke(); path.lineWidth = 1; path.stroke()
+    }
+}
+
+final class PreviewGridView: NSView {
+    private var cells: [NSImageView] = []
+    private var ratios: [CGFloat] = []
+
+    func clearImages() {
+        cells.forEach { $0.removeFromSuperview() }
+        cells.removeAll()
+        ratios.removeAll()
+        needsLayout = true
+    }
+
+    func setImages(_ images: [NSImage]) {
+        clearImages()
+        for image in images {
+            let cell = NSImageView()
+            cell.imageScaling = .scaleProportionallyUpOrDown
+            cell.image = image
+            cell.wantsLayer = true
+            cell.layer?.cornerRadius = 5
+            cell.layer?.backgroundColor = NSColor.clear.cgColor
+            cell.layer?.borderWidth = images.count > 1 ? 1 : 0
+            cell.layer?.borderColor = NSColor.separatorColor.cgColor
+            addSubview(cell)
+            cells.append(cell)
+            ratios.append(max(0.2, image.size.width / max(1, image.size.height)))
+        }
+        needsLayout = true
+    }
+
+    override func layout() {
+        super.layout()
+        guard !cells.isEmpty else { return }
+        let count = cells.count
+        let columns = count == 1 ? 1 : (count <= 4 ? 2 : 3)
+        let rowCount = Int(ceil(Double(count) / Double(columns)))
+        let gap: CGFloat = 4
+        let availableWidth = max(1, bounds.width)
+        let availableHeight = max(1, bounds.height - gap * CGFloat(rowCount - 1))
+        var rowHeights: [CGFloat] = []
+        var naturalTotal: CGFloat = 0
+        for row in 0..<rowCount {
+            let start = row * columns
+            let end = min(count, start + columns)
+            let ratioSum = ratios[start..<end].reduce(0, +)
+            let h = (availableWidth - gap * CGFloat(end - start - 1)) / max(0.2, ratioSum)
+            rowHeights.append(h)
+            naturalTotal += h
+        }
+        let scale = min(1, availableHeight / max(1, naturalTotal))
+        var top = bounds.height
+        for row in 0..<rowCount {
+            let start = row * columns
+            let end = min(count, start + columns)
+            let height = rowHeights[row] * scale
+            let totalWidth = ratios[start..<end].reduce(0, +) * height + gap * CGFloat(end - start - 1)
+            var x = (bounds.width - totalWidth) / 2
+            let y = top - height
+            for i in start..<end {
+                let width = ratios[i] * height
+                cells[i].frame = NSRect(x: x, y: y, width: width, height: height)
+                x += width + gap
+            }
+            top = y - gap
+        }
     }
 }
 
@@ -515,6 +645,13 @@ final class SplitHandle: NSView {
 /// A small pill showing the running version right next to the window title.
 final class BadgeView: NSView {
     var text: String = UIAppVersionShort { didSet { needsDisplay = true } }
+
+    override var intrinsicContentSize: NSSize {
+        let s = NSAttributedString(string: text, attributes: [
+            .font: NSFont.boldSystemFont(ofSize: 11)
+        ]).size()
+        return NSSize(width: ceil(s.width) + 24, height: 24)
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         let r = bounds.insetBy(dx: 1, dy: 1)
@@ -572,11 +709,28 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
 
     private var window: NSWindow!
     private var root: RootView!
+    private let sourcePanel = FlatPanelView()
+    private let previewPanel = FlatPanelView()
+    private let settingsPanel = FlatPanelView()
+    private let securityPanel = FlatPanelView()
+    private let compressionPanel = FlatPanelView()
+    private let outputPanel = FlatPanelView()
+    private let footerPanel = FlatPanelView()
+    private let sourceIcon = NSImageView()
+    private let previewIcon = NSImageView()
+    private let securityIcon = NSImageView()
+    private let compressionIcon = NSImageView()
+    private let outputIcon = NSImageView()
+    private let footerIcon = NSImageView()
 
     // Top bar
+    private let headerIcon = NSImageView()
     private let titleLabel = AppController.label("", size: 19, bold: true)
     private let versionBadge = BadgeView()
     private let subtitle = AppController.label("", size: 12, color: .secondaryLabelColor)
+    private let stepSource = AppController.label("", size: 12, bold: true)
+    private let stepPreview = AppController.label("", size: 12, bold: true)
+    private let stepOutput = AppController.label("", size: 12, bold: true)
     private let langPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let appearancePopup = NSPopUpButton(frame: .zero, pullsDown: false)
 
@@ -606,19 +760,32 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     // Preview
     private let previewHeader = AppController.label("", size: 12, bold: true)
     private let previewToggle = NSButton(checkboxWithTitle: "", target: nil, action: nil)
-    private let imageView = NSImageView()
+    private let imageView = PreviewGridView()
     private let previewOffLabel = AppController.wrappingLabel("", size: 12)
     private let infoLabel = AppController.wrappingLabel("", size: 11)
     private let btnPrev = AppController.button("")
     private let btnNext = AppController.button("")
     private let btnCopyPath = AppController.button("")
     private let btnReveal = AppController.button("")
+    private let btnRotateLeft = AppController.button("")
+    private let btnRotateRight = AppController.button("")
+    private let btnMirrorH = AppController.button("")
+    private let btnMirrorV = AppController.button("")
 
     // Settings
+    private let securityTitle = AppController.label("", size: 15, bold: true)
+    private let compressionTitle = AppController.label("", size: 15, bold: true)
+    private let outputTitle = AppController.label("", size: 15, bold: true)
     private let pdfPassLabel = AppController.label("", size: 12)
     private let pdfPass = NSSecureTextField()
     private let pdfPassPlain = AppController.input("")
     private let showPdfPass = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let pdfPassConfirmLabel = AppController.label("", size: 12)
+    private let pdfPassConfirm = NSSecureTextField()
+    private let permissionLabel = AppController.label("", size: 12)
+    private let permissionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let btnMobilePreset = AppController.button("")
+    private let btnCompactPreset = AppController.button("")
     private let pdfPassHint = AppController.label("", size: 11, color: .secondaryLabelColor)
     private let targetLabel = AppController.label("", size: 12)
     private let targetField = AppController.input("")
@@ -629,6 +796,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private let qualityLabel = AppController.label("", size: 12)
     private let qualitySlider = NSSlider(frame: .zero)
     private let qualityInfo = AppController.label("", size: 12)
+    private let pageModeLabel = AppController.label("", size: 12)
+    private let pageModePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let paperLabel = AppController.label("", size: 12)
+    private let paperPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let outLabel = AppController.label("", size: 12)
     private let outField = AppController.input("")
     private let btnChooseOut = AppController.button("")
@@ -656,6 +827,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private var resultPath: String?
     private var listProc: Process?
     private var thumbProc: Process?
+    private var multiThumbProcs: [Process] = []
     private var buildProc: Process?
     private var thumbToken = 0
     private var isBuilding = false
@@ -663,6 +835,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private var gotTerminalEvent = false
     private var previewEnabled = true
     private var previewMenuItem: NSMenuItem?
+    private var largePreviewPending = false
+    private var largePreviewWindow: NSWindow?
+    private var currentPreviewRows: [Int] = []
+    private var multiPreviewImages: [NSImage?] = []
     private var splitRatio: CGFloat = 0.55
     private var appearanceMode = 0   // 0 system, 1 light, 2 dark
     private var logHeight: CGFloat = 96
@@ -730,6 +906,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             FileHandle.standardError.write(msg.data(using: .utf8)!)
         }
         let env = ProcessInfo.processInfo.environment
+        if env["IMGTOPDF_DEMO_SRC"] != nil {
+            // Demo screenshots should show the complete workspace without
+            // opening the system password suggestion popover.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                self?.window.makeFirstResponder(nil)
+            }
+        }
         if let src = env["IMGTOPDF_I18NTEST"] {
             runI18NSelfTest(src)
             return
@@ -833,6 +1016,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     func applicationWillTerminate(_ notification: Notification) {
         buildProc?.terminate()
         thumbProc?.terminate()
+        multiThumbProcs.forEach { $0.terminate() }
         listProc?.terminate()
         try? FileManager.default.removeItem(at: tempDir)
     }
@@ -847,6 +1031,21 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private func applyLanguage() {
         for (v, k) in labelBindings { v.stringValue = L(k) }
         for (v, k) in buttonBindings { v.title = L(k) }
+        // Keep every action readable in a narrow window.  The previous
+        // image-only controls reduced these actions to four ambiguous gray
+        // squares, which made the toolbar look disabled.
+        btnRotateLeft.image = nil; btnRotateLeft.title = L("btnRotateLeft")
+        btnRotateRight.image = nil; btnRotateRight.title = L("btnRotateRight")
+        btnMirrorH.image = nil; btnMirrorH.title = L("btnMirrorH")
+        btnMirrorV.image = nil; btnMirrorV.title = L("btnMirrorV")
+        btnTop.image = nil; btnTop.title = L("btnTop")
+        btnUp.image = nil; btnUp.title = L("btnUp")
+        btnDown.image = nil; btnDown.title = L("btnDown")
+        btnBottom.image = nil; btnBottom.title = L("btnBottom")
+        btnRotateLeft.toolTip = L("btnRotateLeft")
+        btnRotateRight.toolTip = L("btnRotateRight")
+        btnMirrorH.toolTip = L("btnMirrorH")
+        btnMirrorV.toolTip = L("btnMirrorV")
         for (v, k) in placeholderBindings { v.placeholderString = L(k) }
         for (v, k) in menuBindings { v.title = L(k) }
         let titles = [L("colNo"), L("colName"), L("colPath"), L("colSize")]
@@ -862,6 +1061,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         appearancePopup.removeAllItems()
         appearancePopup.addItems(withTitles: [L("appSystem"), L("appLight"), L("appDark")])
         appearancePopup.selectItem(at: appearanceMode)
+        let pageIndex = max(0, pageModePopup.indexOfSelectedItem)
+        pageModePopup.removeAllItems()
+        pageModePopup.addItems(withTitles: [L("pageModeImage"), L("pageModeFit"), L("pageModePaper")])
+        pageModePopup.selectItem(at: min(pageIndex, pageModePopup.numberOfItems - 1))
+        pageModeChanged(pageModePopup)
+        let permissionIndex = max(0, permissionPopup.indexOfSelectedItem)
+        permissionPopup.removeAllItems()
+        permissionPopup.addItems(withTitles: [L("permissionReadOnly"), L("permissionReadPrint"), L("permissionAll")])
+        permissionPopup.selectItem(at: min(permissionIndex, permissionPopup.numberOfItems - 1))
         updatePassHint()
         updateListHeader()
         refreshPreviewOffText()
@@ -932,6 +1140,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         applyAppearance()
         let aKey = appearanceMode == 0 ? "appSystem" : (appearanceMode == 1 ? "appLight" : "appDark")
         log { L("logAppearance") + L(aKey) }
+    }
+
+    @objc private func pageModeChanged(_ sender: NSPopUpButton) {
+        let fixedPaper = sender.indexOfSelectedItem == 2
+        paperPopup.isEnabled = fixedPaper
+        paperPopup.isHidden = !fixedPaper
+        paperLabel.isHidden = !fixedPaper
     }
 
     // MARK: - Menu
@@ -1242,7 +1457,29 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         let b = NSButton(title: title, target: nil, action: nil)
         b.bezelStyle = .rounded
         b.font = .systemFont(ofSize: 12)
+        b.controlSize = .regular
+        b.contentTintColor = .labelColor
         return b
+    }
+
+    /// Uses the system symbol set so the action language stays consistent in
+    /// both appearances and across macOS versions.  Text remains visible for
+    /// the large actions while compact preview controls use image-only mode.
+    private static func symbol(_ name: String, pointSize: CGFloat = 14) -> NSImage? {
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return nil }
+        image.isTemplate = true
+        let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
+        return image.withSymbolConfiguration(config)
+    }
+
+    private func icon(_ button: NSButton, _ name: String, pointSize: CGFloat = 14, imageOnly: Bool = false) {
+        if let image = AppController.symbol(name, pointSize: pointSize) {
+            image.size = NSSize(width: pointSize + 2, height: pointSize + 2)
+            button.image = image
+        }
+        button.imagePosition = imageOnly ? .imageOnly : .imageLeading
+        button.imageScaling = .scaleProportionallyDown
+        if imageOnly { button.title = "" }
     }
 
     private func styleSecure(_ f: NSSecureTextField) {
@@ -1255,26 +1492,30 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     // MARK: - UI construction
 
     private func buildUI() {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 880),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 820),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         window.title = L("aboutAppName")
-        window.minSize = NSSize(width: 1080, height: 820)
+        window.minSize = NSSize(width: 1120, height: 780)
         window.center()
         root = RootView(frame: window.contentLayoutRect)
         root.controller = self
         window.contentView = root
 
         let all: [NSView] = [
-            titleLabel, versionBadge, subtitle, langPopup, appearancePopup,
+            sourcePanel, previewPanel, settingsPanel, securityPanel, compressionPanel, outputPanel, footerPanel,
+            sourceIcon, previewIcon, securityIcon, compressionIcon, outputIcon, footerIcon,
+            headerIcon, titleLabel, versionBadge, subtitle, stepSource, stepPreview, stepOutput, langPopup, appearancePopup,
             srcLabel, srcField, btnArchive, btnFolder, btnLoad,
             passLabel, archivePass, archivePassPlain, showArchivePass, passHint, separator,
             listHeader, btnTop, btnUp, btnDown, btnBottom, listScroll, splitHandle,
             previewHeader, previewToggle, imageView, previewOffLabel, infoLabel,
-            btnPrev, btnNext, btnCopyPath, btnReveal,
-            pdfPassLabel, pdfPass, pdfPassPlain, showPdfPass, pdfPassHint,
+            btnPrev, btnNext, btnCopyPath, btnReveal, btnRotateLeft, btnRotateRight, btnMirrorH, btnMirrorV,
+            securityTitle, compressionTitle, outputTitle, pdfPassLabel, pdfPass, pdfPassPlain, showPdfPass,
+            pdfPassConfirmLabel, pdfPassConfirm, permissionLabel, permissionPopup,
+            btnMobilePreset, btnCompactPreset, pdfPassHint,
             targetLabel, targetField, mbLabel, edgeLabel, edgeField, pxLabel,
-            qualityLabel, qualitySlider, qualityInfo,
+            qualityLabel, qualitySlider, qualityInfo, pageModeLabel, pageModePopup, paperLabel, paperPopup,
             outLabel, outField, btnChooseOut,
             progress, statusLabel, logScroll, logResizeHandle, writeLogCheck,
             btnStart, btnStop, btnShowResult, btnOpenResult, btnAddQueue, btnQueue
@@ -1283,16 +1524,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
 
         // Bindings (applied by applyLanguage below)
         bind(titleLabel, "appTitle"); bind(subtitle, "subtitle")
+        bind(stepSource, "stepSource"); bind(stepPreview, "stepPreview"); bind(stepOutput, "stepOutput")
         bind(srcLabel, "srcLabel"); bind(passLabel, "passLabel")
         bind(previewHeader, "previewHeader")
-        bind(pdfPassLabel, "pdfPassLabel"); bind(pdfPassHint, "pdfPassHint")
+        bind(securityTitle, "securityTitle"); bind(compressionTitle, "compressionTitle"); bind(outputTitle, "outputTitle")
+        bind(pdfPassLabel, "pdfPassLabel"); bind(pdfPassConfirmLabel, "pdfPassConfirmLabel")
+        bind(permissionLabel, "permissionLabel"); bind(pdfPassHint, "pdfPassHint")
         bind(targetLabel, "targetLabel"); bind(mbLabel, "mbLabel")
         bind(edgeLabel, "edgeLabel"); bind(pxLabel, "pxLabel")
         bind(qualityLabel, "qualityLabel"); bind(outLabel, "outLabel")
+        bind(pageModeLabel, "pageModeLabel"); bind(paperLabel, "paperLabel")
         for (b, k) in [(btnArchive, "btnArchive"), (btnFolder, "btnFolder"), (btnLoad, "btnLoad"),
                        (btnTop, "btnTop"), (btnUp, "btnUp"), (btnDown, "btnDown"), (btnBottom, "btnBottom"),
                        (btnPrev, "btnPrev"), (btnNext, "btnNext"), (btnCopyPath, "btnCopyPath"),
                        (btnReveal, "btnReveal"), (btnChooseOut, "btnChooseOut"),
+                       (btnRotateLeft, "btnRotateLeft"), (btnRotateRight, "btnRotateRight"),
+                       (btnMirrorH, "btnMirrorH"), (btnMirrorV, "btnMirrorV"),
+                       (btnMobilePreset, "presetMobile"), (btnCompactPreset, "presetCompact"),
                        (btnStart, "btnStart"), (btnStop, "btnStop"),
                        (btnShowResult, "btnShowResult"), (btnOpenResult, "btnOpenResult"),
                        (btnAddQueue, "btnAddQueue"), (btnQueue, "btnQueue"),
@@ -1302,6 +1550,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         bindPlaceholder(srcField, "srcPlaceholder")
         bindPlaceholder(archivePass, "passPlaceholder")
         bindPlaceholder(pdfPass, "pdfPassPlaceholder")
+        bindPlaceholder(pdfPassConfirm, "pdfPassConfirmPlaceholder")
         bindPlaceholder(outField, "outPlaceholder")
 
         srcField.isEditable = false
@@ -1310,12 +1559,34 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         outField.delegate = self
         styleSecure(archivePass)
         styleSecure(pdfPass)
+        styleSecure(pdfPassConfirm)
         targetField.stringValue = "20"
         edgeField.stringValue = "1600"
         statusLabel.stringValue = L("statusReady")
 
         versionBadge.toolTip = L("tipVersion")
         versionBadge.text = UIAppVersionShort
+        headerIcon.image = AppController.symbol("photo.on.rectangle.angled", pointSize: 21)
+        headerIcon.contentTintColor = .controlAccentColor
+        headerIcon.imageScaling = .scaleProportionallyUpOrDown
+        headerIcon.toolTip = L("aboutAppName")
+        for (view, name) in [(sourceIcon, "square.stack.3d.up"),
+                             (previewIcon, "photo.on.rectangle"),
+                             (securityIcon, "lock.shield"),
+                             (compressionIcon, "slider.horizontal.3"),
+                             (outputIcon, "arrow.up.doc"),
+                             (footerIcon, "waveform.path.ecg")] {
+            view.image = AppController.symbol(name, pointSize: 17)
+            view.contentTintColor = .controlAccentColor
+            view.imageScaling = .scaleProportionallyUpOrDown
+        }
+        stepSource.alignment = .center
+        stepPreview.alignment = .center
+        stepOutput.alignment = .center
+        stepSource.textColor = .controlAccentColor
+        stepPreview.textColor = .labelColor
+        stepOutput.textColor = .secondaryLabelColor
+        subtitle.isHidden = true
         writeLogCheck.state = writeReport ? .on : .off
         writeLogCheck.font = .systemFont(ofSize: 11)
         writeLogCheck.toolTip = L("tipLogCheck")
@@ -1324,12 +1595,43 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         for v in [edgeLabel, edgeField, pxLabel] as [NSView] { v.toolTip = L("tipEdge") }
         archivePass.target = self; archivePass.action = #selector(passEntered)
         archivePassPlain.target = self; archivePassPlain.action = #selector(passEntered)
+        pdfPassConfirm.target = self; pdfPassConfirm.action = #selector(pdfPasswordChanged)
 
         // Top bar
         langPopup.target = self; langPopup.action = #selector(langChanged(_:))
         langPopup.font = .systemFont(ofSize: 12)
         appearancePopup.target = self; appearancePopup.action = #selector(appearanceChanged(_:))
         appearancePopup.font = .systemFont(ofSize: 12)
+
+        // Shared SF Symbols keep the action vocabulary consistent with the
+        // concept screens while preserving the localized button labels.
+        icon(btnArchive, "archivebox", pointSize: 14)
+        icon(btnFolder, "folder", pointSize: 14)
+        icon(btnLoad, "list.bullet.rectangle", pointSize: 14)
+        icon(btnTop, "arrow.up.to.line", pointSize: 12, imageOnly: true)
+        icon(btnUp, "chevron.up", pointSize: 12, imageOnly: true)
+        icon(btnDown, "chevron.down", pointSize: 12, imageOnly: true)
+        icon(btnBottom, "arrow.down.to.line", pointSize: 12, imageOnly: true)
+        icon(btnPrev, "chevron.left", pointSize: 13)
+        icon(btnNext, "chevron.right", pointSize: 13)
+        icon(btnCopyPath, "doc.on.doc", pointSize: 13)
+        icon(btnReveal, "arrow.forward.to.line.compact", pointSize: 13)
+        icon(btnRotateLeft, "rotate.left", pointSize: 14, imageOnly: true)
+        icon(btnRotateRight, "rotate.right", pointSize: 14, imageOnly: true)
+        icon(btnMirrorH, "arrow.left.and.right.righttriangle.left.righttriangle.right", pointSize: 13, imageOnly: true)
+        icon(btnMirrorV, "arrow.up.and.down.righttriangle.up.righttriangle.down", pointSize: 13, imageOnly: true)
+        icon(btnChooseOut, "folder.badge.plus", pointSize: 14)
+        icon(btnQueue, "list.number", pointSize: 14)
+        icon(btnAddQueue, "plus.rectangle.on.rectangle", pointSize: 14)
+        icon(btnStop, "stop", pointSize: 13)
+        icon(btnStart, "lock.fill", pointSize: 14)
+        icon(btnShowResult, "folder", pointSize: 13)
+        icon(btnOpenResult, "doc.text.magnifyingglass", pointSize: 13)
+        icon(btnMobilePreset, "iphone", pointSize: 13)
+        icon(btnCompactPreset, "arrow.down.right.and.arrow.up.left", pointSize: 13)
+        for b in [btnArchive, btnFolder, btnLoad, btnChooseOut, btnMobilePreset, btnCompactPreset] {
+            b.font = .systemFont(ofSize: 11, weight: .medium)
+        }
 
         // Buttons
         let actions: [(NSButton, Selector)] = [
@@ -1339,11 +1641,21 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             (btnBottom, #selector(moveBottom)), (btnPrev, #selector(prevImage)),
             (btnNext, #selector(nextImage)), (btnCopyPath, #selector(copyPath)),
             (btnReveal, #selector(revealSource)), (btnChooseOut, #selector(chooseOut)),
+            (btnRotateLeft, #selector(rotatePreviewLeft)), (btnRotateRight, #selector(rotatePreviewRight)),
+            (btnMirrorH, #selector(mirrorPreviewH)), (btnMirrorV, #selector(mirrorPreviewV)),
+            (btnMobilePreset, #selector(applyMobilePreset)), (btnCompactPreset, #selector(applyCompactPreset)),
             (btnStart, #selector(startBuild)), (btnStop, #selector(stopBuild)),
             (btnShowResult, #selector(showResult)), (btnOpenResult, #selector(openResult)),
             (btnAddQueue, #selector(addToQueue)), (btnQueue, #selector(showQueue))
         ]
         for (b, a) in actions { b.target = self; b.action = a }
+        for b in [btnRotateLeft, btnRotateRight, btnMirrorH, btnMirrorV] {
+            b.font = .systemFont(ofSize: 13, weight: .medium)
+        }
+        btnRotateLeft.toolTip = L("btnRotateLeft")
+        btnRotateRight.toolTip = L("btnRotateRight")
+        btnMirrorH.toolTip = L("btnMirrorH")
+        btnMirrorV.toolTip = L("btnMirrorV")
         btnStart.keyEquivalent = "\r"
         btnStart.contentTintColor = .controlAccentColor
         for b in [btnTop, btnUp, btnDown, btnBottom] { b.font = .systemFont(ofSize: 11) }
@@ -1356,19 +1668,35 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         showPdfPass.font = .systemFont(ofSize: 11)
         archivePassPlain.isHidden = true
         pdfPassPlain.isHidden = true
+        permissionPopup.addItems(withTitles: [L("permissionReadOnly"), L("permissionReadPrint"), L("permissionAll")])
+        permissionPopup.selectItem(at: 0)
+        permissionPopup.font = .systemFont(ofSize: 11)
 
         previewToggle.target = self; previewToggle.action = #selector(togglePreviewButton(_:))
         previewToggle.font = .systemFont(ofSize: 11)
         previewToggle.state = previewEnabled ? .on : .off
 
+        pageModePopup.addItems(withTitles: [L("pageModeImage"), L("pageModeFit"), L("pageModePaper")])
+        pageModePopup.target = self
+        pageModePopup.action = #selector(pageModeChanged(_:))
+        pageModePopup.selectItem(at: 0)
+        paperPopup.addItems(withTitles: ["A4", "A5", "Letter", "Legal"])
+        paperPopup.selectItem(withTitle: "A4")
+        paperPopup.target = self
+        paperPopup.action = #selector(pageModeChanged(_:))
+        pageModePopup.font = .systemFont(ofSize: 11)
+        paperPopup.font = .systemFont(ofSize: 11)
+
         // Table
-        tableView.rowHeight = 24
+        tableView.rowHeight = 38
         tableView.usesAlternatingRowBackgroundColors = false
-        tableView.allowsMultipleSelection = false
+        tableView.allowsMultipleSelection = true
         tableView.dataSource = self
         tableView.delegate = self
-        for (id, name, width) in [("no", "colNo", 36), ("name", "colName", 148),
-                                  ("path", "colPath", 240), ("size", "colSize", 74)] {
+        tableView.doubleAction = #selector(openLargePreview(_:))
+        tableView.target = self
+        for (id, name, width) in [("no", "colNo", 48), ("name", "colName", 148),
+                                  ("path", "colPath", 132), ("size", "colSize", 74)] {
             let c = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
             c.title = L(name)
             c.width = CGFloat(width)
@@ -1400,10 +1728,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         }
 
         // Preview
-        imageView.imageScaling = .scaleProportionallyUpOrDown
         imageView.wantsLayer = true
         imageView.layer?.cornerRadius = 6
-        imageView.image = nil
+        imageView.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
+        imageView.clearImages()
         previewOffLabel.alignment = .center
         previewOffLabel.textColor = .secondaryLabelColor
         previewOffLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -1440,6 +1768,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         logScroll.documentView = logView
         logScroll.hasVerticalScroller = true
         logScroll.borderType = .bezelBorder
+        // The approved concept uses a clean status footer.  Keep the detailed
+        // diagnostic stream available for development screenshots while the
+        // normal app shows only the status and progress controls.
+        let showDetailedLog = ProcessInfo.processInfo.environment["IMGTOPDF_SHOW_LOG"] != nil
+        logScroll.isHidden = !showDetailedLog
+        logResizeHandle.isHidden = !showDetailedLog
         logResizeHandle.onDrag = { [weak self] dy in
             guard let self else { return }
             self.logHeight = min(max(self.logHeight + dy, 48), 320)
@@ -1477,11 +1811,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             ("ctxDown", #selector(moveDown)), ("ctxBottom", #selector(moveBottom)),
             ("ctxCopy", #selector(copyPath)), ("ctxReveal", #selector(revealSource)),
             ("ctxRemove", #selector(removeSelected)), ("ctxReverse", #selector(reverseOrder)),
+            ("ctxRotateLeft", #selector(rotateSelectedLeft)),
+            ("ctxRotateRight", #selector(rotateSelectedRight)),
+            ("ctxRotateAllLeft", #selector(rotateAllLeft)),
+            ("ctxRotateAllRight", #selector(rotateAllRight)),
             ("ctxRestore", #selector(restoreOrder))
         ]
         var bindings: [(NSMenuItem, String)] = []
         for (i, e) in entries.enumerated() {
-            if i == 4 || i == 6 || i == 8 { menu.addItem(NSMenuItem.separator()) }
+            if i == 4 || i == 6 || i == 8 || i == 12 { menu.addItem(NSMenuItem.separator()) }
             let item = NSMenuItem(title: L(e.0), action: e.1, keyEquivalent: "")
             item.target = self
             menu.addItem(item)
@@ -1494,7 +1832,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         let row = tableView.clickedRow
-        if row >= 0 && row != selectedRow {
+        if row >= 0 && !tableView.selectedRowIndexes.contains(row) {
             tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         }
         let valid = row >= 0 && row < items.count
@@ -1505,6 +1843,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             case "ctxTop", "ctxUp": item.isEnabled = valid && row > 0
             case "ctxDown", "ctxBottom": item.isEnabled = valid && row < n - 1
             case "ctxCopy", "ctxRemove", "ctxReveal": item.isEnabled = valid
+            case "ctxRotateLeft", "ctxRotateRight": item.isEnabled = valid
+            case "ctxRotateAllLeft", "ctxRotateAllRight": item.isEnabled = !items.isEmpty
             case "ctxRestore": item.isEnabled = !originalItems.isEmpty
             default: item.isEnabled = valid
             }
@@ -1514,114 +1854,191 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     // MARK: - Layout
 
     func layoutAll(_ b: NSRect) {
-        let pad: CGFloat = 22
+        let pad: CGFloat = 18
+        let gap: CGFloat = 12
         let cw = b.width - pad * 2
-        var y = b.height - pad
+        let headerH: CGFloat = 72
+        let footerH: CGFloat = 126
 
         func put(_ v: NSView, _ x: CGFloat, _ yy: CGFloat, _ w: CGFloat, _ h: CGFloat) {
-            v.frame = NSRect(x: x, y: yy, width: max(1, w), height: h)
+            v.frame = NSRect(x: x, y: yy, width: max(1, w), height: max(1, h))
         }
 
-        put(titleLabel, pad, y - 26, 300, 24)
-        put(versionBadge, pad + 306, y - 25, 52, 22)
-        put(langPopup, b.width - pad - 226, y - 27, 100, 25)
-        put(appearancePopup, b.width - pad - 118, y - 27, 118, 25)
-        y -= 32
-        put(subtitle, pad, y - 17, cw, 17); y -= 30
-        put(srcLabel, pad, y - 17, 100, 17); y -= 21
+        // Compact iPhone-inspired header.  The title, version badge and step
+        // navigation share one baseline just like the approved concept.
+        put(headerIcon, pad + 4, b.height - 45, 28, 28)
+        put(titleLabel, pad + 40, b.height - 42, 248, 26)
+        let badgeWidth = max(132, versionBadge.intrinsicContentSize.width)
+        put(versionBadge, pad + 296, b.height - 41, badgeWidth, 24)
+        let appearanceW: CGFloat = 116
+        let languageW: CGFloat = 116
+        let appearanceX = b.width - pad - appearanceW
+        let languageX = appearanceX - 12 - languageW
+        put(langPopup, languageX, b.height - 44, languageW, 26)
+        put(appearancePopup, appearanceX, b.height - 44, appearanceW, 26)
+        subtitle.isHidden = true
+        let stepsX = pad + 430
+        let stepsRight = languageX - 20
+        let stepW = max(110, (stepsRight - stepsX) / 3)
+        put(stepSource, stepsX, b.height - 45, stepW, 24)
+        put(stepPreview, stepsX + stepW, b.height - 45, stepW, 24)
+        put(stepOutput, stepsX + stepW * 2, b.height - 45, stepW, 24)
 
+        let mainY = footerH + gap
+        let mainH = max(340, b.height - headerH - footerH - gap * 2)
+        // The divider is live in the three-column layout.  Older revisions
+        // updated splitRatio but kept a fixed left width, so dragging appeared
+        // to do nothing.  Keep the comfortable default while allowing the
+        // source queue to grow when the user needs wider filenames.
+        // Keep the three cards inside the window at its minimum size.  The
+        // old 330/420/350 minimums added up to more than the available width,
+        // so the right card was clipped as soon as the window was resized.
+        let minLeft: CGFloat = 300
+        let minCenter: CGFloat = 360
+        let minRight: CGFloat = 320
+        var leftW = max(minLeft, min(cw * 0.44, cw * splitRatio * 0.5))
+        var rightW = max(minRight, cw * 0.29)
+        var centerW = cw - leftW - rightW - gap * 2
+        if centerW < minCenter {
+            var deficit = minCenter - centerW
+            let takeLeft = min(deficit, max(0, leftW - minLeft))
+            leftW -= takeLeft
+            deficit -= takeLeft
+            let takeRight = min(deficit, max(0, rightW - minRight))
+            rightW -= takeRight
+            centerW = cw - leftW - rightW - gap * 2
+        }
+        centerW = max(1, centerW)
+        let leftX = pad
+        let centerX = leftX + leftW + gap
+        let rightX = centerX + centerW + gap
+
+        put(sourcePanel, leftX, mainY, leftW, mainH)
+        put(previewPanel, centerX, mainY, centerW, mainH)
+        settingsPanel.isHidden = true
+        put(footerPanel, pad, 14, cw, footerH - 14)
+
+        let inner: CGFloat = 14
         let rowH: CGFloat = 28
-        let gap: CGFloat = 8
-        let bw: CGFloat = 116
-        let fieldW = cw - 3 * (bw + gap)
-        put(srcField, pad, y - rowH, fieldW, rowH)
-        put(btnArchive, pad + fieldW + gap, y - rowH, bw, rowH)
-        put(btnFolder, pad + fieldW + gap * 2 + bw, y - rowH, bw, rowH)
-        put(btnLoad, pad + fieldW + gap * 3 + bw * 2, y - rowH, bw, rowH)
-        y -= rowH + 12
+        let buttonGap: CGFloat = 6
 
-        put(passLabel, pad, y - 21, 92, 18)
-        put(archivePass, pad + 96, y - 26, 250, 26)
-        put(archivePassPlain, pad + 96, y - 26, 250, 26)
-        put(showArchivePass, pad + 352, y - 24, 78, 22)
-        put(passHint, pad + 436, y - 20, cw - 436, 18)
-        y -= 34
-        put(separator, pad, y - 2, cw, 5); y -= 14
-
-        // Main area: list | draggable handle | preview
-        let bottomBlock: CGFloat = 168 + logHeight
-        let mainH = max(190, y - bottomBlock - pad)
-        let mainY = y - mainH
-        let handleW: CGFloat = 10
-        let sideGap: CGFloat = 7
-        let usable = cw - handleW - 2 * sideGap
-        let leftW = max(300, usable * splitRatio)
-        let rightW = max(220, usable - leftW)
-        let rightX = pad + leftW + handleW + 2 * sideGap
-
-        let moveW: CGFloat = 50
-        put(listHeader, pad, mainY + mainH - 18, max(120, leftW - 4 * (moveW + 4) - 8), 18)
+        // Source and ordered image queue
+        put(sourceIcon, leftX + inner, mainY + mainH - 34, 20, 20)
+        put(srcLabel, leftX + inner + 27, mainY + mainH - 30, leftW - inner * 2 - 27, 20)
+        put(srcField, leftX + inner, mainY + mainH - 66, leftW - inner * 2, rowH)
+        let sourceButtonW = (leftW - inner * 2 - buttonGap * 2) / 3
+        put(btnArchive, leftX + inner, mainY + mainH - 102, sourceButtonW, rowH)
+        put(btnFolder, leftX + inner + sourceButtonW + buttonGap, mainY + mainH - 102, sourceButtonW, rowH)
+        put(btnLoad, leftX + inner + (sourceButtonW + buttonGap) * 2, mainY + mainH - 102, sourceButtonW, rowH)
+        put(passLabel, leftX + inner, mainY + mainH - 132, 90, 18)
+        let archivePassW = max(100, leftW - inner * 2 - 168)
+        put(archivePass, leftX + inner + 96, mainY + mainH - 138, archivePassW, 26)
+        put(archivePassPlain, leftX + inner + 96, mainY + mainH - 138, archivePassW, 26)
+        put(showArchivePass, leftX + inner + 102 + archivePassW, mainY + mainH - 136, 60, 22)
+        passHint.isHidden = true
+        let reorderW: CGFloat = 44
+        let reorderGap: CGFloat = 4
+        let reorderTotal = reorderW * 4 + reorderGap * 3
+        put(listHeader, leftX + inner, mainY + mainH - 170, max(90, leftW - inner * 2 - reorderTotal - 8), 20)
         for (i, btn) in [btnTop, btnUp, btnDown, btnBottom].enumerated() {
-            let offset: CGFloat = CGFloat(4 - i) * (moveW + 4)
-            put(btn, pad + leftW - offset + 4, mainY + mainH - 21, moveW, 22)
+            let x = leftX + leftW - inner - reorderTotal + CGFloat(i) * (reorderW + reorderGap)
+            put(btn, x, mainY + mainH - 172, reorderW, 23)
         }
-        put(listScroll, pad, mainY, leftW, mainH - 24)
-        put(splitHandle, pad + leftW + sideGap, mainY, handleW, mainH - 24)
+        put(listScroll, leftX + inner, mainY + inner, leftW - inner * 2, mainH - 202)
+        put(splitHandle, leftX + leftW - 5, mainY + inner, 10, mainH - 202)
 
-        put(previewHeader, rightX, mainY + mainH - 18, max(120, rightW - 142), 18)
-        put(previewToggle, rightX + rightW - 136, mainY + mainH - 21, 136, 22)
-        let infoH: CGFloat = 52
-        let btnRowH: CGFloat = 26
-        let previewH = max(60, mainH - 24 - infoH - btnRowH - 12)
-        put(imageView, rightX, mainY + infoH + btnRowH + 8, rightW, previewH)
-        put(previewOffLabel, rightX, mainY + infoH + btnRowH + 8, rightW, previewH)
-        put(infoLabel, rightX, mainY + btnRowH + 4, rightW, infoH - 4)
-        let pbtnW = (rightW - 3 * 6) / 4
-        put(btnPrev, rightX, mainY, pbtnW, btnRowH)
-        put(btnNext, rightX + pbtnW + 6, mainY, pbtnW, btnRowH)
-        put(btnCopyPath, rightX + (pbtnW + 6) * 2, mainY, pbtnW, btnRowH)
-        put(btnReveal, rightX + (pbtnW + 6) * 3, mainY, pbtnW, btnRowH)
+        // Central preview workspace
+        put(previewIcon, centerX + inner, mainY + mainH - 34, 20, 20)
+        put(previewHeader, centerX + inner + 27, mainY + mainH - 30, centerW - 300, 20)
+        let toolW: CGFloat = 74
+        let toolGap: CGFloat = 5
+        let toolbarWidth = toolW * 4 + toolGap * 3
+        let toolStart = centerX + centerW - inner - toolbarWidth
+        put(btnRotateLeft, toolStart, mainY + mainH - 34, toolW, 26)
+        put(btnRotateRight, toolStart + toolW + toolGap, mainY + mainH - 34, toolW, 26)
+        put(btnMirrorH, toolStart + (toolW + toolGap) * 2, mainY + mainH - 34, toolW, 26)
+        put(btnMirrorV, toolStart + (toolW + toolGap) * 3, mainY + mainH - 34, toolW, 26)
+        put(previewToggle, centerX + centerW - inner - 136, mainY + mainH - 66, 136, 24)
+        let previewBottom: CGFloat = 72
+        let previewTop: CGFloat = mainY + mainH - 82
+        put(imageView, centerX + inner, previewBottom + mainY, centerW - inner * 2, max(100, previewTop - previewBottom - mainY))
+        put(previewOffLabel, centerX + inner, previewBottom + mainY, centerW - inner * 2, max(100, previewTop - previewBottom - mainY))
+        put(infoLabel, centerX + inner, mainY + 38, centerW - inner * 2, 28)
+        let pbtnW = (centerW - inner * 2 - 18) / 4
+        put(btnPrev, centerX + inner, mainY + inner, pbtnW, 28)
+        put(btnNext, centerX + inner + pbtnW + 6, mainY + inner, pbtnW, 28)
+        put(btnCopyPath, centerX + inner + (pbtnW + 6) * 2, mainY + inner, pbtnW, 28)
+        put(btnReveal, centerX + inner + (pbtnW + 6) * 3, mainY + inner, pbtnW, 28)
 
-        y = mainY - 16
+        // Right-side security, compression and output cards
+        let rx = rightX + inner
+        let rw = rightW - inner * 2
+        let securityH: CGFloat = 180
+        let compressionH: CGFloat = 215
+        let cardGap: CGFloat = 10
+        let outputY = mainY
+        let outputH = max(140, mainH - securityH - compressionH - cardGap * 2)
+        let compressionY = outputY + outputH + cardGap
+        let securityY = compressionY + compressionH + cardGap
+        put(securityPanel, rightX, securityY, rightW, securityH)
+        put(compressionPanel, rightX, compressionY, rightW, compressionH)
+        put(outputPanel, rightX, outputY, rightW, outputH)
 
-        // Settings row A
-        put(pdfPassLabel, pad, y - 21, 96, 18)
-        put(pdfPass, pad + 100, y - 26, 168, 26)
-        put(pdfPassPlain, pad + 100, y - 26, 168, 26)
-        put(showPdfPass, pad + 274, y - 24, 68, 22)
-        put(pdfPassHint, pad + 348, y - 21, 96, 18)
-        put(targetLabel, pad + 452, y - 21, 52, 18)
-        put(targetField, pad + 508, y - 26, 48, 26)
-        put(mbLabel, pad + 560, y - 21, 24, 18)
-        put(edgeLabel, pad + 590, y - 21, 40, 18)
-        put(edgeField, pad + 634, y - 26, 58, 26)
-        put(pxLabel, pad + 696, y - 21, 22, 18)
-        put(qualityLabel, pad + 728, y - 21, 48, 18)
-        put(qualitySlider, pad + 780, y - 26, 134, 26)
-        put(qualityInfo, pad + 920, y - 21, 156, 18)
-        y -= 38
+        put(securityIcon, rx, securityY + securityH - 31, 20, 20)
+        put(securityTitle, rx + 27, securityY + securityH - 29, rw - 27, 20)
+        put(pdfPassLabel, rx, securityY + securityH - 58, 90, 18)
+        put(pdfPass, rx + 96, securityY + securityH - 63, rw - 160, 23)
+        put(pdfPassPlain, rx + 96, securityY + securityH - 63, rw - 160, 23)
+        put(showPdfPass, rightX + rightW - inner - 60, securityY + securityH - 61, 58, 22)
+        put(pdfPassConfirmLabel, rx, securityY + securityH - 91, 90, 18)
+        put(pdfPassConfirm, rx + 96, securityY + securityH - 96, rw - 96, 23)
+        put(permissionLabel, rx, securityY + securityH - 124, 90, 18)
+        put(permissionPopup, rx + 96, securityY + securityH - 129, rw - 96, 23)
+        put(pdfPassHint, rx, securityY + securityH - 160, rw, 17)
 
-        // Settings row B
-        put(outLabel, pad, y - 21, 66, 18)
-        put(outField, pad + 70, y - 26, cw - 70 - 140, 26)
-        put(btnChooseOut, b.width - pad - 132, y - 26, 132, 26)
-        y -= 38
+        put(compressionIcon, rx, compressionY + compressionH - 31, 20, 20)
+        put(compressionTitle, rx + 27, compressionY + compressionH - 29, rw - 27, 20)
+        let presetW = max(86, (rw - 6) / 2)
+        put(btnMobilePreset, rx, compressionY + compressionH - 59, presetW, 23)
+        put(btnCompactPreset, rx + presetW + 6, compressionY + compressionH - 59, presetW, 23)
+        put(targetLabel, rx, compressionY + compressionH - 91, 52, 18)
+        put(targetField, rx + 56, compressionY + compressionH - 96, 58, 23)
+        put(mbLabel, rx + 118, compressionY + compressionH - 91, 30, 18)
+        put(edgeLabel, rx + 150, compressionY + compressionH - 91, 42, 18)
+        put(edgeField, rx + 196, compressionY + compressionH - 96, 68, 23)
+        put(pxLabel, rx + 270, compressionY + compressionH - 91, 26, 18)
+        put(qualityLabel, rx, compressionY + compressionH - 123, 52, 18)
+        let qualityInfoW: CGFloat = currentLang == .en ? 88 : 62
+        put(qualitySlider, rx + 58, compressionY + compressionH - 128, max(80, rw - 58 - qualityInfoW - 8), 22)
+        put(qualityInfo, rx + rw - qualityInfoW, compressionY + compressionH - 123, qualityInfoW, 18)
+        put(pageModeLabel, rx, compressionY + compressionH - 155, 52, 18)
+        put(pageModePopup, rx + 56, compressionY + compressionH - 160, rw - 56, 23)
+        put(paperLabel, rx, compressionY + compressionH - 187, 42, 18)
+        put(paperPopup, rx + 46, compressionY + compressionH - 192, rw - 46, 23)
 
-        put(progress, pad, y - 12, cw * 0.36, 14)
-        put(statusLabel, pad + cw * 0.36 + 12, y - 15, cw * 0.40 - 12, 18)
-        put(writeLogCheck, b.width - pad - 190, y - 16, 190, 20)
-        y -= 24
-        put(logResizeHandle, pad, y + 4, cw, 8)
-        put(logScroll, pad, y - logHeight, cw, logHeight)
-        y -= logHeight + 10
+        put(outputIcon, rx, outputY + outputH - 31, 20, 20)
+        put(outputTitle, rx + 27, outputY + outputH - 29, rw - 27, 20)
+        put(outLabel, rx, outputY + outputH - 58, 70, 18)
+        put(outField, rx, outputY + outputH - 91, max(1, rw - 100), 23)
+        put(btnChooseOut, rx + rw - 94, outputY + outputH - 91, 94, 23)
 
-        let rbw: CGFloat = 150
-        put(btnStart, pad, y - 28, rbw, 28)
-        put(btnStop, pad + rbw + 8, y - 28, 76, 28)
-        put(btnShowResult, pad + rbw + 92, y - 28, 150, 28)
-        put(btnOpenResult, pad + rbw + 250, y - 28, 140, 28)
-        put(btnAddQueue, pad + rbw + 400, y - 28, 120, 28)
-        put(btnQueue, pad + rbw + 528, y - 28, 120, 28)
+        // Compact footer with status, log and command actions
+        let footerLogW = min(cw * 0.40, max(300, cw - 820))
+        put(footerIcon, pad + inner, 14 + footerH - 50, 20, 20)
+        put(progress, pad + inner + 28, 14 + footerH - 46, footerLogW * 0.48, 14)
+        put(statusLabel, pad + inner + 28 + footerLogW * 0.48 + 12, 14 + footerH - 49, footerLogW * 0.48, 18)
+        put(writeLogCheck, pad + inner, 14 + footerH - 78, 170, 20)
+        put(logResizeHandle, pad + inner, 14 + footerH - 94, footerLogW, 8)
+        put(logScroll, pad + inner, 14 + 10, footerLogW, 38)
+        let actionY: CGFloat = 30
+        let rightEdge = b.width - pad
+        put(btnStart, rightEdge - 176, actionY, 176, 34)
+        put(btnStop, rightEdge - 270, actionY, 82, 34)
+        put(btnAddQueue, rightEdge - 390, actionY, 108, 34)
+        put(btnQueue, rightEdge - 508, actionY, 108, 34)
+        put(btnShowResult, rightEdge - 626, actionY, 108, 34)
+        put(btnOpenResult, rightEdge - 744, actionY, 108, 34)
+        separator.isHidden = true
     }
 
     // MARK: - File pickers
@@ -1661,7 +2078,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         orderModified = false
         updateListHeader()
         tableView.reloadData()
-        imageView.image = nil
+        imageView.clearImages()
         infoLabel.stringValue = L(previewEnabled ? "infoSelect" : "infoSelectOff")
         setEnabledPreviewButtons(false)
         log { L("logSelected") + path }
@@ -1740,6 +2157,35 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         pdfPassPlain.isHidden = sender.state == .off
     }
 
+    @objc private func pdfPasswordChanged() {
+        guard !pdfPassword.isEmpty else { return }
+        if !pdfPassConfirm.stringValue.isEmpty && pdfPassConfirm.stringValue != pdfPassword {
+            setStatus { L("errPasswordMismatch") }
+        } else {
+            applyStatus()
+        }
+    }
+
+    @objc private func applyMobilePreset() {
+        targetField.stringValue = "10"
+        edgeField.stringValue = "1200"
+        qualitySlider.doubleValue = 70
+        pageModePopup.selectItem(at: 0)
+        pageModeChanged(pageModePopup)
+        updateQualityInfo()
+        log { L("logPresetMobile") }
+    }
+
+    @objc private func applyCompactPreset() {
+        targetField.stringValue = "5"
+        edgeField.stringValue = "1000"
+        qualitySlider.doubleValue = 58
+        pageModePopup.selectItem(at: 0)
+        pageModeChanged(pageModePopup)
+        updateQualityInfo()
+        log { L("logPresetCompact") }
+    }
+
     @objc private func loadList() {
         guard !sourcePath.isEmpty else { setStatus({ L("errNoSrcShort") }, color: .systemRed); return }
         listProc?.terminate()
@@ -1772,6 +2218,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
                                  sizeText: d["sizeText"] as? String ?? "")
             }
             originalItems = items
+            currentPreviewRows = []
+            multiPreviewImages = []
+            imageView.clearImages()
             orderModified = false
             updateListHeader()
             tableView.reloadData()
@@ -1846,9 +2295,33 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
         guard row >= 0, row < items.count, let id = column?.identifier.rawValue else { return nil }
         let it = items[row]
+        if id == "no" {
+            let check = NSButton(checkboxWithTitle: "  \(row + 1)", target: self, action: #selector(rowCheckChanged(_:)))
+            check.tag = row
+            check.state = tableView.selectedRowIndexes.contains(row) ? .on : .off
+            check.font = .systemFont(ofSize: 11)
+            check.toolTip = L("listHeader")
+            return check
+        }
+        if id == "name" {
+            let cell = NSTableCellView()
+            let iconView = NSImageView()
+            iconView.image = AppController.symbol("photo", pointSize: 15)
+            iconView.contentTintColor = .controlAccentColor
+            iconView.imageScaling = .scaleProportionallyUpOrDown
+            let text = NSTextField(labelWithString: it.name)
+            text.font = .systemFont(ofSize: 11)
+            text.textColor = .labelColor
+            text.lineBreakMode = .byTruncatingTail
+            iconView.frame = NSRect(x: 3, y: 8, width: 20, height: 20)
+            text.frame = NSRect(x: 28, y: 8, width: 116, height: 20)
+            cell.addSubview(iconView)
+            cell.addSubview(text)
+            cell.toolTip = it.path
+            return cell
+        }
         let text: String
         switch id {
-        case "no": text = "\(row + 1)"
         case "name": text = it.name
         case "path": text = it.path
         case "size": text = it.sizeText
@@ -1863,8 +2336,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
+        tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<items.count),
+                             columnIndexes: IndexSet(integer: 0))
         previewSelected()
         setEnabledPreviewButtons(!items.isEmpty && selectedRow >= 0)
+    }
+
+    @objc private func rowCheckChanged(_ sender: NSButton) {
+        var selected = tableView.selectedRowIndexes
+        if sender.state == .on { selected.insert(sender.tag) } else { selected.remove(sender.tag) }
+        tableView.selectRowIndexes(selected, byExtendingSelection: false)
     }
 
     // Drag to reorder
@@ -1889,6 +2370,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     }
 
     private var selectedRow: Int { tableView.selectedRow }
+    private var selectedRows: [Int] {
+        let rows = tableView.selectedRowIndexes.filter { $0 >= 0 && $0 < items.count }
+        return rows.isEmpty && selectedRow >= 0 ? [selectedRow] : Array(rows)
+    }
+
+    /// NSTableView reloadData clears its selection. Keep the checked rows when
+    /// an image transform refreshes the table.
+    private func reloadTableKeepingSelection(_ selection: IndexSet? = nil) {
+        let keep = selection ?? tableView.selectedRowIndexes
+        tableView.reloadData()
+        if !keep.isEmpty {
+            tableView.selectRowIndexes(keep, byExtendingSelection: false)
+        }
+    }
 
     private func setEnabledPreviewButtons(_ has: Bool) {
         let n = items.count
@@ -1900,6 +2395,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         btnNext.isEnabled = has && selectedRow < n - 1 && selectedRow >= 0
         btnCopyPath.isEnabled = has
         btnReveal.isEnabled = !sourcePath.isEmpty
+        let multiOK = !selectedRows.isEmpty
+        btnRotateLeft.isEnabled = multiOK
+        btnRotateRight.isEnabled = multiOK
+        btnMirrorH.isEnabled = multiOK
+        btnMirrorV.isEnabled = multiOK
     }
 
     @objc private func prevImage() {
@@ -1996,6 +2496,80 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         log { L("logReverse") }
     }
 
+    private func rotate(_ row: Int, by degrees: Int) {
+        guard row >= 0, row < items.count else { return }
+        var value = (items[row].rotation + degrees) % 360
+        if value < 0 { value += 360 }
+        items[row].rotation = value
+        let keep = tableView.selectedRowIndexes.union(IndexSet(integer: row))
+        tableView.reloadData(forRowIndexes: IndexSet(integer: row),
+                             columnIndexes: IndexSet(integersIn: 0..<tableView.numberOfColumns))
+        tableView.selectRowIndexes(keep, byExtendingSelection: false)
+        previewSelected()
+    }
+
+    @objc private func rotateSelectedLeft() {
+        let rows = selectedRows
+        guard !rows.isEmpty else { return }
+        for row in rows { rotateValue(row, by: -90) }
+        reloadTableKeepingSelection(IndexSet(rows)); previewSelected()
+        log { String(format: L("logRotateSelected"), rows.count, 90) }
+    }
+
+    @objc private func rotateSelectedRight() {
+        let rows = selectedRows
+        guard !rows.isEmpty else { return }
+        for row in rows { rotateValue(row, by: 90) }
+        reloadTableKeepingSelection(IndexSet(rows)); previewSelected()
+        log { String(format: L("logRotateSelected"), rows.count, 90) }
+    }
+
+    private func rotateValue(_ row: Int, by degrees: Int) {
+        guard row >= 0, row < items.count else { return }
+        var value = (items[row].rotation + degrees) % 360
+        if value < 0 { value += 360 }
+        items[row].rotation = value
+    }
+
+    private func applyPreviewTransform(_ transform: (inout ImageItem) -> Void) {
+        let rows = selectedRows
+        guard !rows.isEmpty else { return }
+        for row in rows { transform(&items[row]) }
+        reloadTableKeepingSelection(IndexSet(rows)); previewSelected()
+    }
+
+    @objc private func rotatePreviewLeft() { applyPreviewTransform { rotateValueInPlace(&$0.rotation, by: -90) } }
+    @objc private func rotatePreviewRight() { applyPreviewTransform { rotateValueInPlace(&$0.rotation, by: 90) } }
+    @objc private func mirrorPreviewH() { applyPreviewTransform { $0.mirrorMask ^= 1 } }
+    @objc private func mirrorPreviewV() { applyPreviewTransform { $0.mirrorMask ^= 2 } }
+
+    private func rotateValueInPlace(_ value: inout Int, by degrees: Int) {
+        value = (value + degrees) % 360
+        if value < 0 { value += 360 }
+    }
+
+    @objc private func rotateAllLeft() {
+        guard !items.isEmpty else { return }
+        let keep = tableView.selectedRowIndexes
+        for i in items.indices {
+            items[i].rotation = (items[i].rotation + 270) % 360
+        }
+        reloadTableKeepingSelection(keep)
+        if selectedRow >= 0 { previewSelected() }
+        log { L("logRotateAll") }
+    }
+
+    @objc private func rotateAllRight() {
+        guard !items.isEmpty else { return }
+        let keep = tableView.selectedRowIndexes
+        for i in items.indices {
+            items[i].rotation = (items[i].rotation + 90) % 360
+        }
+        reloadTableKeepingSelection(keep)
+        if selectedRow >= 0 { previewSelected() }
+        log { L("logRotateAll") }
+    }
+
     // MARK: - Preview switch
 
     private func syncPreviewMenu() { previewMenuItem?.state = previewEnabled ? .on : .off }
@@ -2013,7 +2587,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         if persist { UserDefaults.standard.set(on, forKey: previewDefaultsKey) }
         thumbProc?.terminate()
         thumbToken += 1
-        imageView.image = nil
+        imageView.clearImages()
         layoutAll(root.bounds)
         previewSelected()
         log { L(on ? "logPreviewOn" : "logPreviewOff") }
@@ -2057,21 +2631,56 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.startBuild() }
     }
 
-    private func previewSelected() {
+    @objc private func openLargePreview(_ sender: Any?) {
+        let row = selectedRow
+        guard row >= 0, row < items.count else { return }
+        largePreviewPending = true
+        previewSelected(force: true)
+    }
+
+    private func showLargePreview(_ image: NSImage, title: String) {
+        let imageView = NSImageView(frame: NSRect(x: 0, y: 0, width: 920, height: 680))
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.image = image
+        imageView.wantsLayer = true
+        imageView.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        let w = NSWindow(contentRect: imageView.frame,
+                         styleMask: [.titled, .closable, .resizable, .miniaturizable],
+                         backing: .buffered, defer: false)
+        w.title = title
+        w.contentView = imageView
+        w.minSize = NSSize(width: 420, height: 320)
+        w.center()
+        w.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        largePreviewWindow = w
+    }
+
+    private func previewSelected(force: Bool = false) {
+        if !force { largePreviewPending = false }
+        let rows = selectedRows
+        if rows.count > 1 {
+            previewMultiple(rows: rows, force: force)
+            return
+        }
         let r = selectedRow
         guard r >= 0, r < items.count else { return }
         let item = items[r]
         thumbToken += 1
         let token = thumbToken
         thumbProc?.terminate()
-        imageView.image = nil
+        if currentPreviewRows != [r] {
+            imageView.clearImages()
+        }
+        currentPreviewRows = [r]
+        multiPreviewImages = []
         let location = L(sourceIsFolder ? "infoDisk" : "infoArchive")
         let baseInfo = String(format: L("infoPage"), r + 1, items.count) + item.name + "\n" +
                        location + "：" + item.path + "\n" +
                        L("infoSize") + item.sizeText
         applyPreviewVisibility()
 
-        if !previewEnabled {
+        if !previewEnabled && !force {
             infoLabel.stringValue = baseInfo + L("offSuffix")
             advanceSelfTestAfterPreview("preview off, location only")
             return
@@ -2081,7 +2690,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         thumbProc = Bridge.shared.run(["thumb", "--src", sourcePath,
                                        "--archive-pass", archivePassword,
                                        "--index", String(item.index),
-                                       "--out", dest, "--max-edge", "1200"],
+                                       "--out", dest, "--max-edge", "1600",
+                                       "--rotate", String(item.rotation),
+                                       "--mirror", String(item.mirrorMask)],
                                       onEvent: { [weak self] obj in
                                           DispatchQueue.main.async {
                                               guard let self, self.thumbToken == token else { return }
@@ -2091,26 +2702,79 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
                                       onExit: { _ in })
     }
 
+    private func previewMultiple(rows: [Int], force: Bool) {
+        largePreviewPending = false
+        thumbProc?.terminate()
+        multiThumbProcs.forEach { $0.terminate() }
+        multiThumbProcs.removeAll()
+        thumbToken += 1
+        let token = thumbToken
+        let shown = Array(rows.prefix(9))
+        if currentPreviewRows != rows {
+            imageView.clearImages()
+            multiPreviewImages = Array<NSImage?>(repeating: nil, count: shown.count)
+        } else if multiPreviewImages.count != shown.count {
+            multiPreviewImages = Array<NSImage?>(repeating: nil, count: shown.count)
+        }
+        currentPreviewRows = rows
+        infoLabel.stringValue = String(format: L("infoSelectedCount"), rows.count)
+        applyPreviewVisibility()
+        guard previewEnabled || force else {
+            infoLabel.stringValue += L("offSuffix")
+            return
+        }
+        for (slot, row) in shown.enumerated() {
+            let item = items[row]
+            let dest = tempDir.appendingPathComponent("preview_multi_\(item.index)_\(slot).jpg").path
+            if let proc = Bridge.shared.run(["thumb", "--src", sourcePath,
+                                             "--archive-pass", archivePassword,
+                                             "--index", String(item.index), "--out", dest,
+                                             "--max-edge", "1000", "--rotate", String(item.rotation),
+                                             "--mirror", String(item.mirrorMask)],
+                                            onEvent: { [weak self] obj in
+                                                DispatchQueue.main.async {
+                                                    guard let self, self.thumbToken == token else { return }
+                                                    if (obj["type"] as? String) == "thumb",
+                                                       let file = obj["file"] as? String,
+                                                       let img = NSImage(contentsOfFile: file) {
+                                                        self.multiPreviewImages[slot] = img
+                                                        self.imageView.setImages(self.multiPreviewImages.compactMap { $0 })
+                                                    }
+                                                }
+                                            }, onExit: { _ in }) {
+                multiThumbProcs.append(proc)
+            }
+        }
+    }
+
     private func handleThumbEvent(_ obj: [String: Any], row: Int, item: ImageItem) {
         let type = obj["type"] as? String ?? ""
         if type == "thumb" {
             let file = obj["file"] as? String ?? ""
-            if let img = NSImage(contentsOfFile: file) { imageView.image = img }
+            if let img = NSImage(contentsOfFile: file) { imageView.setImages([img]) }
             let w = obj["width"] as? Int ?? 0
             let h = obj["height"] as? Int ?? 0
             let rot = obj["rotation"] as? Int ?? 1
             let bytes = obj["bytes"] as? Int ?? 0
             let location = L(sourceIsFolder ? "infoDisk" : "infoArchive")
             let rotText = rot > 1 ? String(format: L("infoRotation"), rot) : ""
+            let manualText = item.rotation == 0 ? "" : String(format: L("infoManualRotation"), item.rotation)
             infoLabel.stringValue =
                 String(format: L("infoPage"), row + 1, items.count) + item.name + "\n" +
                 location + "：" + item.path + "\n" +
-                String(format: L("infoDimensions"), w, h, Double(bytes) / 1048576.0) + rotText
+                String(format: L("infoDimensions"), w, h, Double(bytes) / 1048576.0) + rotText + manualText
+            if largePreviewPending {
+                largePreviewPending = false
+                if let img = NSImage(contentsOfFile: file) {
+                    showLargePreview(img, title: item.name)
+                }
+            }
             if selfTest {
                 FileHandle.standardError.write("SELFTEST thumb event stage=\(selfTestStage) token=\(thumbToken)\n".data(using: .utf8)!)
             }
             advanceSelfTestAfterPreview("\(w) × \(h)")
         } else if type == "error" {
+            largePreviewPending = false
             let m = obj["message"] as? String ?? ""
             infoLabel.stringValue = L("infoFailed") + m
             if selfTest { selfTestFinish(false, "preview: " + m) }
@@ -2151,6 +2815,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             return nil
         }
         guard !sourcePath.isEmpty, !items.isEmpty else { return reject("errNoSource") }
+        guard pdfPassword.isEmpty || pdfPassConfirm.stringValue == pdfPassword else {
+            return reject("errPasswordMismatch")
+        }
         let out = outField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !out.isEmpty else { return reject("errNoOut") }
         let targetMB = Int(targetField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 0
@@ -2161,6 +2828,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         guard quality >= 25, quality <= 95 else { return reject("errQuality") }
 
         let order = items.map { String($0.index) }.joined(separator: ",")
+        let maxIndex = items.map(\.index).max() ?? -1
+        var rotations = Array(repeating: "0", count: maxIndex + 1)
+        var mirrors = Array(repeating: "0", count: maxIndex + 1)
+        for item in items where item.index >= 0 && item.index < rotations.count {
+            rotations[item.index] = String(item.rotation)
+            mirrors[item.index] = String(item.mirrorMask)
+        }
+        let pageMode = ["image", "fit", "paper"][max(0, min(2, pageModePopup.indexOfSelectedItem))]
+        let paper = paperPopup.titleOfSelectedItem ?? "A4"
         var args = ["build", "--src", sourcePath,
                     "--archive-pass", archivePassword,
                     "--pdf-pass", pdfPassword,
@@ -2168,15 +2844,26 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
                     "--target-mb", String(targetMB),
                     "--max-edge", String(edge),
                     "--quality", String(quality),
-                    "--page", "fit",
+                    "--page", pageMode, "--paper", paper,
                     "--lang", currentLang.rawValue,
-                    "--order", order]
+                    "--order", order,
+                    "--rotations", rotations.joined(separator: ","),
+                    "--mirrors", mirrors.joined(separator: ",")]
+        let permission = permissionPopup.indexOfSelectedItem
+        let allowPrint = permission >= 1
+        let allowCopy = permission >= 2
+        let allowModify = permission >= 2
+        let allowAnnotate = permission >= 2
+        args += ["--allow-print", allowPrint ? "true" : "false",
+                 "--allow-copy", allowCopy ? "true" : "false",
+                 "--allow-modify", allowModify ? "true" : "false",
+                 "--allow-annotate", allowAnnotate ? "true" : "false"]
         if writeReport {
             let report = (out as NSString).deletingPathExtension + L("reportSuffix")
             args += ["--error-log", report]
         }
         if selfTest {
-            FileHandle.standardError.write("SELFTEST args order=\(order) quality=\(quality) page=fit report=\(writeReport)\n".data(using: .utf8)!)
+            FileHandle.standardError.write("SELFTEST args order=\(order) quality=\(quality) page=\(pageMode) report=\(writeReport)\n".data(using: .utf8)!)
         }
         return BuildSpec(args: args, out: out)
     }
