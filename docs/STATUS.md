@@ -1,6 +1,6 @@
-# ImageToSecurePDF 1.0.1 状态
+# ImageToSecurePDF 1.0.3 状态
 
-这是 1.0.1 稳定版的公开状态页。版本号唯一来源是根目录 `VERSION`。
+这是 1.0.3 稳定版的公开状态页。版本号唯一来源是根目录 `VERSION`。
 
 ## 已完成
 
@@ -13,7 +13,7 @@
 - 支持目标体积、长边、质量、手机阅读尺寸和压缩尺寸预设
 - 支持 PDF 打开密码、所有者密码和打印、复制、编辑、注释权限
 - macOS 原生 AppKit 界面、中文 Finder 名称、英文 Finder 名称和应用图标
-- Windows 10/11 64 位 PySide6 界面与 PyInstaller 构建脚本
+- Windows 10/11 64 位 PySide6 界面与 PyInstaller 构建脚本，包含同等的预览变换、原图比例、密码确认、权限档位、诊断报告和结果操作
 - Linux amd64 和 arm64 PySide6 便携包脚本
 - 中文、English、系统浅色和深色主题
 - GitHub Actions 覆盖引擎测试、Windows EXE、Linux 便携包和 macOS DMG
@@ -29,7 +29,7 @@
 
 ## 已知边界
 
-- Windows 和 Linux 1.0.1 提供完整单任务转换流程，macOS 还提供任务队列和并行任务入口
+- Windows 和 Linux 1.0.3 提供统一的单任务界面和任务队列入口。macOS 继续提供原生 AppKit 队列窗口
 - Windows EXE 需要在 Windows runner 或 Windows 主机上构建
 - Linux 图形界面依赖系统可用的 PySide6 运行环境
 - 分卷 RAR 是否可完整读取取决于归档格式和测试文件

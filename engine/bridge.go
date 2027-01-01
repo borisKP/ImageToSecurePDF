@@ -194,13 +194,7 @@ func runThumb(args []string) int {
 	if *maxEdge <= 0 {
 		*maxEdge = 1200
 	}
-	rc, err := entries[*index].open()
-	if err != nil {
-		emitError(err)
-		return 1
-	}
-	raw, err := io.ReadAll(rc)
-	_ = rc.Close()
+	raw, err := readEntryBytes(entries[*index])
 	if err != nil {
 		emitError(err)
 		return 1
@@ -359,7 +353,9 @@ func runBuild(args []string) int {
 				emit(map[string]any{"type": "log", "key": "msg.reportWriteFailed", "args": A(e)})
 			}
 		} else {
-			removeStaleReport(*elog)
+			if filepath.Clean(*elog) != filepath.Clean(o.OutPath) {
+				removeStaleReport(*elog)
+			}
 		}
 	}
 	if reportPath != "" {

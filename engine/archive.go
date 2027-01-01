@@ -22,6 +22,30 @@ type srcEntry struct {
 	open  func() (io.ReadCloser, error)
 }
 
+// Keep a single image bounded before it reaches image.Decode.  The desktop
+// clients may open archives supplied by other people, so a declared archive
+// member size or a sparse file must not turn into an unbounded ReadAll.
+const maxImageInputBytes int64 = 256 << 20
+
+func readEntryBytes(entry srcEntry) ([]byte, error) {
+	if entry.size > maxImageInputBytes {
+		return nil, E("err.imageTooLarge", "Image {0} is larger than the 256 MB safety limit", A(entry.name)...)
+	}
+	rc, err := entry.open()
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+	raw, err := io.ReadAll(io.LimitReader(rc, maxImageInputBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > maxImageInputBytes {
+		return nil, E("err.imageTooLarge", "Image {0} is larger than the 256 MB safety limit", A(entry.name)...)
+	}
+	return raw, nil
+}
+
 func collectSources(src, password string) ([]srcEntry, func(), error) {
 	st, err := os.Stat(src)
 	if err != nil {
@@ -90,8 +114,11 @@ func validateArchiveEntries(entries []srcEntry) error {
 	if err != nil {
 		return err
 	}
-	_, readErr := io.Copy(io.Discard, rc)
+	readSize, readErr := io.Copy(io.Discard, io.LimitReader(rc, maxImageInputBytes+1))
 	closeErr := rc.Close()
+	if readSize > maxImageInputBytes {
+		return E("err.imageTooLarge", "An archive image is larger than the 256 MB safety limit", "archive member")
+	}
 	if readErr != nil {
 		return readErr
 	}

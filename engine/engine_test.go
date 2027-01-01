@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -129,6 +130,59 @@ func TestOwnerOnlyPasswordEnablesEncryption(t *testing.T) {
 	}
 	if !permissionsAreRestricted(Options{AllowCopy: false}) {
 		t.Fatal("restricted permissions were not detected")
+	}
+}
+
+func TestGeneratedOwnerPasswordIsRandomAndNotDerived(t *testing.T) {
+	a, err := generatedOwnerPassword()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := generatedOwnerPassword()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a) != 64 || len(b) != 64 || a == b || a == "OpenSesame-owner" {
+		t.Fatalf("unexpected generated owner credentials: %q / %q", a, b)
+	}
+}
+
+func TestAtomicReplaceRejectsDirectory(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "existing")
+	if err := os.Mkdir(out, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "keep.txt"), []byte("keep"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	tmp := filepath.Join(dir, "new.tmp")
+	if err := os.WriteFile(tmp, []byte("new"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := atomicReplaceFile(tmp, out); err == nil {
+		t.Fatal("directory output was accepted")
+	}
+	if _, err := os.Stat(filepath.Join(out, "keep.txt")); err != nil {
+		t.Fatalf("existing directory changed: %v", err)
+	}
+}
+
+func TestReadEntryBytesRejectsDeclaredOversize(t *testing.T) {
+	opened := false
+	entry := srcEntry{
+		name: "too-large.jpg",
+		size: maxImageInputBytes + 1,
+		open: func() (io.ReadCloser, error) {
+			opened = true
+			return io.NopCloser(strings.NewReader("unexpected")), nil
+		},
+	}
+	if _, err := readEntryBytes(entry); err == nil {
+		t.Fatal("oversize entry was accepted")
+	}
+	if opened {
+		t.Fatal("oversize entry was opened before the size check")
 	}
 }
 

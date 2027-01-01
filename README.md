@@ -9,9 +9,9 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 项目合并了 [`ImageToPDF_Studio`](https://github.com/borisKP/ImageToPDF_Studio) 与 [`image-to-encrypted-pdf`](https://github.com/borisKP/image-to-encrypted-pdf) 的核心能力。转换逻辑由一份共享 Go 引擎负责，桌面界面按平台使用原生入口。
 
-> 当前稳定版本为 **1.0.1**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
+> 当前稳定版本为 **1.0.3**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
 
-> 1.0.1 修复了 1.0.0 的 PDF 字符串加密和文档信息引用问题。使用 1.0.0 生成过包含敏感标题或书签的 PDF 时，建议用 1.0.1 重新生成。
+> 1.0.3 修复了 Windows/Linux 前端与 macOS 功能不一致、输出目录误替换、可预测所有者密码、版本号丢失、倒序错误和后台任务竞态。使用旧版本生成过受权限限制的 PDF 时，建议用 1.0.3 重新生成。
 
 ## 界面预览
 
@@ -43,10 +43,10 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 单张图片预览
 - 多选图片预览
 - 预览开关可关闭，关闭后不解码图片，也不生成临时预览文件
-- macOS 预览区提供左转 90°、右转 90°、水平镜像和垂直镜像，Windows/Linux 也可通过共享引擎参数执行相同变换
+- macOS、Windows 和 Linux 预览区均提供左转 90°、右转 90°、水平镜像和垂直镜像
 - 自动修正 EXIF 方向
 - 预览失败时保留路径信息，便于定位问题文件
-- 支持复制路径和在 Finder 中显示
+- 支持复制路径和在 Finder、资源管理器或 Linux 文件管理器中显示
 
 ### 压缩与页面
 
@@ -61,12 +61,14 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 可主动切换到统一纸张模式，再选择 A4、A5、Letter 或 Legal
 - 支持屏幕、均衡、印刷、极限压缩和 JPEG 直通模式。JPEG 直通只在不需要缩放、旋转或重新编码且满足限制时保留原 JPEG，PNG 等格式仍会按 JPEG 输出
 - 处理过程中会按目标体积自动再压缩，尽量保留可用画质
+- 为避免异常文件耗尽内存，单张输入限制为 256 MB，解码像素限制为 1 亿像素，超限文件会被跳过并记录到诊断报告
 
 ### PDF 安全
 
 - AES-256 PDF 打开密码
 - 密码确认，避免输入错误
 - 所有者密码。打开密码留空时，只要设置了所有者密码或权限限制仍会生成受保护的 PDF
+- 未填写所有者密码时，软件在内存中生成随机所有者凭据，不使用可预测的密码派生规则
 - 打印、复制、编辑和注释权限控制
 - PDF 元数据和文件名书签支持 Unicode
 - 密码不会写入日志或错误报告
@@ -78,8 +80,8 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 输出文件名跟随当前界面语言生成
 - 失败时可自动写出诊断报告
 - 支持停止当前生成任务
-- macOS 支持加入任务队列和多个任务并行处理
-- Windows/Linux 当前提供完整的单任务转换流程，队列界面会在后续版本继续统一
+- Windows/Linux 提供同一套单任务界面、可调三栏布局、任务队列入口、预览开关和结果操作
+- macOS 使用原生 AppKit，Windows/Linux 使用 PySide6，三端共用参数和 Go 引擎
 - 生成完成后可直接打开 PDF 或在文件管理器中显示
 - 进度、耗时、跳过文件和自动修复信息会持续反馈
 
@@ -88,7 +90,7 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 中文和 English 界面
 - 系统、浅色、深色三种外观模式
 - macOS 界面按窗口宽度自适应，三栏不会超出窗口
-- 中文 Finder 名称、英文 Finder 名称和应用图标随安装包提供
+- 中文/英文应用名称、应用图标和版本号随安装包提供
 
 ## 平台支持
 
@@ -103,16 +105,17 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 ## 下载与发布
 
 稳定版本的安装包放在 [GitHub Releases](https://github.com/borisKP/ImageToSecurePDF/releases)。源码仓库只保留可审查的源代码、构建脚本和文档，避免把本地签名、临时目录或重复二进制提交到 Git 历史。
+每个自动发布版本同时提供 `SHA256SUMS`。公开 Windows EXE 未使用 Authenticode 签名，macOS DMG 使用 ad-hoc 签名且未公证，首次运行时请按系统提示确认来源，并在下载后先校验哈希。
 
 macOS 构建会生成以下三种包：
 
-- `ImageToSecurePDF-1.0.1-macOS-arm64.dmg`
-- `ImageToSecurePDF-1.0.1-macOS-x86_64.dmg`
-- `ImageToSecurePDF-1.0.1-macOS-universal.dmg`
+- `ImageToSecurePDF-1.0.3-macOS-arm64.dmg`
+- `ImageToSecurePDF-1.0.3-macOS-x86_64.dmg`
+- `ImageToSecurePDF-1.0.3-macOS-universal.dmg`
 
 Apple Silicon Mac 推荐 Universal 或 arm64。Intel Mac 使用 x86_64 或 Universal。
 
-Windows 64 位 GUI EXE 由 Windows runner 执行 `windows/build.ps1` 生成。Linux 便携包由 `scripts/package-linux.sh` 生成。
+Windows 64 位 GUI EXE 由 Windows runner 执行 `windows/build.ps1` 生成。EXE 内含 `VERSION`、图标和共享消息表，标题栏与关于窗口会显示发布版本。Linux 便携包由 `scripts/package-linux.sh` 生成。
 
 ## 从源码构建
 
@@ -218,6 +221,7 @@ docs/                   方案、决策、审查和回归记录
 - 日志和错误报告会主动排除密码内容
 - 输出失败时使用临时文件，完成后再原子替换目标文件
 - 生成失败不会覆盖已有的有效 PDF
+- 单张图片读取和解码有大小上限，压缩包成员也会在进入解码前检查上限
 - 开源许可证为 MIT
 
 ## 测试与质量检查
@@ -230,6 +234,7 @@ PYTHONPYCACHEPREFIX=/tmp/imagetosecurepdf-pycache python3 -m compileall -q windo
 python3 -m json.tool shared/messages.json >/dev/null
 python3 -m json.tool shared/job.schema.json >/dev/null
 bash -n scripts/package-linux.sh
+QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s windows/tests -v
 ```
 
 GitHub Actions 会在 Linux、Windows 和 macOS runner 上测试共享引擎，并构建 Windows EXE、Linux 便携包和 macOS DMG。

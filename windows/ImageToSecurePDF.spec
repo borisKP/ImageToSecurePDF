@@ -11,7 +11,11 @@ a = Analysis(
     [str(root / "run_desktop.py")],
     pathex=[str(root), str(root / "windows")],
     binaries=binaries,
-    datas=[(str(root / "shared" / "messages.json"), "shared")],
+    datas=[
+        (str(root / "shared" / "messages.json"), "shared"),
+        (str(root / "VERSION"), "."),
+        (str(root / "assets" / "ImageToSecurePDF.ico"), "assets"),
+    ],
     hiddenimports=[],
     hookspath=[], runtime_hooks=[], excludes=[], noarchive=False,
 )

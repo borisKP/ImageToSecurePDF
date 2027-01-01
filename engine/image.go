@@ -31,6 +31,9 @@ type processedPage struct {
 var learnedQuality atomic.Int64
 
 func decodeImage(raw []byte) (image.Image, bool, error) {
+	if err := checkImageDimensions(raw); err != nil {
+		return nil, false, err
+	}
 	src, _, err := image.Decode(bytes.NewReader(raw))
 	if err == nil {
 		return src, false, nil
@@ -49,6 +52,23 @@ func decodeImage(raw []byte) (image.Image, bool, error) {
 		}
 	}
 	return nil, false, classifyDecodeError(raw, err)
+}
+
+const maxDecodedPixels int64 = 100_000_000
+
+func checkImageDimensions(raw []byte) error {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil {
+		// Let the normal decoder produce the format-specific diagnostic.
+		return nil
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 {
+		return E("err.imageDims", "Invalid image dimensions")
+	}
+	if int64(cfg.Width)*int64(cfg.Height) > maxDecodedPixels {
+		return E("err.imageTooLarge", "Image dimensions exceed the 100 megapixel safety limit")
+	}
+	return nil
 }
 
 func isJPEGData(raw []byte) bool {

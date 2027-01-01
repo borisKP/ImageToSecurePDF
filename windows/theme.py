@@ -17,6 +17,14 @@ THEMES = [("auto", "跟随系统"), ("light", "浅色"), ("dark", "深色")]
 _TEMPLATE = """
 QWidget { font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 12px; color: $text; }
 QMainWindow, QDialog { background: $window; }
+QFrame#header { background: $panel; border: 1px solid $border; border-radius: 10px; }
+QLabel#appTitle { color: $title; font-size: 18px; font-weight: 700; }
+QLabel#step { color: $muted; font-size: 12px; font-weight: 600; padding: 4px 8px; }
+QLabel#version { color: $accent; background: $hover; border: 1px solid $border; border-radius: 8px; padding: 4px 9px; font-weight: 600; }
+QLabel#status { font-weight: 600; min-width: 130px; }
+QFrame#previewCanvas { background: $input; border: 1px solid $border; border-radius: 10px; }
+QFrame#bottomBar { background: $panel; border: 1px solid $border; border-radius: 10px; }
+QFrame#logPanel { background: $panel; border: 1px solid $border; border-radius: 10px; padding: 4px; }
 QGroupBox {
     border: 1px solid $border; border-radius: 8px; margin-top: 12px;
     background: $panel; padding: 10px 8px 8px 8px;
@@ -64,10 +72,8 @@ QMenu { background: $panel; border: 1px solid $border; border-radius: 6px; paddi
 QMenu::item { padding: 6px 26px 6px 18px; border-radius: 4px; }
 QMenu::item:selected { background: $selection; color: $on_selection; }
 QMenu::separator { height: 1px; background: $border; margin: 4px 8px; }
-QLabel#version { color: $muted; padding-right: 12px; font-size: 11px; }
 QLabel#aboutTitle { font-size: 19px; font-weight: 700; color: $title; }
 QLabel#aboutBody { color: $muted; font-size: 12px; }
-QFrame#bottomBar { background: $panel; border-top: 1px solid $border; }
 QScrollArea { background: $window; border: none; }
 QScrollArea > QWidget > QWidget { background: $window; }
 QSplitter > QWidget { background: $window; }

@@ -2,11 +2,12 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"image"
 	"image/jpeg"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -275,6 +276,9 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	if o.OutPath == "" {
 		return "", 0, 0, 0, E("err.outRequired", "Specify an output file path")
 	}
+	if st, err := os.Stat(o.OutPath); err == nil && st.IsDir() {
+		return "", 0, 0, 0, E("err.outIsDir", "Output path is a folder")
+	}
 
 	j.logMsg(M("engine.reading", "Reading input…"))
 	entries, cleanup, err := collectSources(o.Source, o.ArchivePass)
@@ -388,14 +392,7 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 			tasks <- imageTask{idx: i, name: e.name, err: E("err.cancelled", "Job cancelled")}
 			continue
 		}
-		rc, err := e.open()
-		if err != nil {
-			tasks <- imageTask{idx: i, name: e.name,
-				err: EW("err.readImage", "Could not read “{0}”: {1}", err, A(e.name, err)...)}
-			continue
-		}
-		raw, err := io.ReadAll(rc)
-		_ = rc.Close()
+		raw, err := readEntryBytes(e)
 		if err != nil {
 			tasks <- imageTask{idx: i, name: e.name,
 				err: EW("err.readImageBody", "Could not decode “{0}”: {1}", err, A(e.name, err)...)}
@@ -443,7 +440,21 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	var final []byte
 	ownerPass := o.OwnerPass
 	if ownerPass == "" && o.PDFPass != "" {
-		ownerPass = o.PDFPass + "-owner"
+		// Do not derive the owner credential from the open password. The owner
+		// credential controls permission overrides and a predictable suffix
+		// would make those restrictions trivial to bypass.
+		ownerPass, err = generatedOwnerPassword()
+		if err != nil {
+			return "", 0, 0, 0, EW("err.encrypt", "Could not create PDF encryption credentials: {0}", err, A(err)...)
+		}
+	}
+	if ownerPass == "" && permissionsAreRestricted(o) {
+		// Permission-only protection still needs a private owner credential.
+		// Keep it random and in memory only.
+		ownerPass, err = generatedOwnerPassword()
+		if err != nil {
+			return "", 0, 0, 0, EW("err.encrypt", "Could not create PDF encryption credentials: {0}", err, A(err)...)
+		}
 	}
 	shouldEncrypt := o.PDFPass != "" || o.OwnerPass != "" || permissionsAreRestricted(o)
 	for attempt := 0; attempt < 4; attempt++ {
@@ -532,6 +543,11 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 // old file to a temporary sibling and restores it if installing the new file
 // does not succeed.
 func atomicReplaceFile(tmpPath, outPath string) error {
+	if st, err := os.Stat(outPath); err == nil && st.IsDir() {
+		return E("err.outIsDir", "Output path is a folder")
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
+	}
 	if runtime.GOOS != "windows" {
 		return os.Rename(tmpPath, outPath)
 	}
@@ -561,9 +577,25 @@ func atomicReplaceFile(tmpPath, outPath string) error {
 		return err
 	}
 	if hadOld {
-		_ = os.Remove(backupPath)
+		if err := os.Remove(backupPath); err != nil {
+			// Do not report success while the previous output is hidden under a
+			// temporary name. Restore it if cleanup fails.
+			_ = os.Remove(outPath)
+			if restoreErr := os.Rename(backupPath, outPath); restoreErr != nil {
+				return fmt.Errorf("remove backup: %w; restore previous output: %v", err, restoreErr)
+			}
+			return fmt.Errorf("remove backup: %w", err)
+		}
 	}
 	return nil
+}
+
+func generatedOwnerPassword() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 func totalJPEG(pages []processedPage) int {

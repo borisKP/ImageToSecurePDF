@@ -45,7 +45,11 @@ func writeErrorReport(path string, o Options, warnings []Msg, repaired int, fata
 	fmt.Fprintf(&b, "%-18s: %d\n", tr("自定义页序", "Custom order"), len(o.Order))
 	b.WriteString("\n--- " + tr("问题明细", "Issues") + " ---\n")
 	if fatal != nil {
-		fmt.Fprintf(&b, "[%s] %v\n", tr("致命错误", "Fatal"), fatal)
+		if m, ok := asMsg(fatal); ok {
+			fmt.Fprintf(&b, "[%s] %s\n", tr("致命错误", "Fatal"), reportMessage(m, en))
+		} else {
+			fmt.Fprintf(&b, "[%s] %v\n", tr("致命错误", "Fatal"), fatal)
+		}
 	}
 	if repaired > 0 {
 		fmt.Fprintf(&b, "[%s] %d %s\n", tr("已自动补齐", "Repaired"), repaired,
@@ -55,7 +59,7 @@ func writeErrorReport(path string, o Options, warnings []Msg, repaired int, fata
 		b.WriteString(tr("（无）", "(none)") + "\n")
 	}
 	for i, w := range warnings {
-		fmt.Fprintf(&b, "%3d. %s\n", i+1, w.localize())
+		fmt.Fprintf(&b, "%3d. %s\n", i+1, reportMessage(w, en))
 	}
 	return os.WriteFile(path, []byte(b.String()), 0644)
 }
@@ -77,10 +81,33 @@ func removeStaleReport(path string) {
 	if path == "" {
 		return
 	}
-	for _, suffix := range []string{"_错误报告.log", "_error_report.log", "_error.log"} {
-		if strings.HasSuffix(path, suffix) {
-			_ = os.Remove(path)
-			return
+	// The user may supply a custom report path. Remove exactly that path when
+	// a later run succeeds instead of relying on a few conventional suffixes.
+	_ = os.Remove(path)
+}
+
+func reportMessage(m Msg, en bool) string {
+	text := m.localize()
+	if !en {
+		zh := map[string]string{
+			"engine.skipped":    "第 {0} 张「{1}」已跳过：{2}",
+			"engine.repaired":   "已自动补齐并保留 {0} 张尾部数据不完整的 JPEG",
+			"err.noImages":      "没有找到支持的图片",
+			"err.readImage":     "读取「{0}」失败：{1}",
+			"err.readImageBody": "读取「{0}」内容失败：{1}",
+			"err.extract":       "解压失败（压缩包密码可能不正确）：{0}",
+			"err.preview":       "无法预览此图片：{0}",
+			"err.writeOut":      "无法写入输出文件：{0}",
+			"err.outIsDir":      "输出路径是文件夹，请选择一个 PDF 文件名",
+			"err.imageTooLarge": "图片「{0}」超过 256 MB 或 1 亿像素安全限制",
+			"err.cancelled":     "任务已取消",
+		}
+		if translated, ok := zh[m.Key]; ok {
+			text = translated
+			for i, a := range m.Args {
+				text = strings.ReplaceAll(text, fmt.Sprintf("{%d}", i), a)
+			}
 		}
 	}
+	return text
 }

@@ -39,18 +39,20 @@ def resolve_helper(explicit: str | None = None) -> str:
 class EngineClient:
     def __init__(self, helper_path: str | None,
                  on_event: Callable[[dict], None],
-                 on_done: Callable[[int], None] | None = None):
+                 on_done: Callable[[int, int], None] | None = None):
         self.helper_path = resolve_helper(helper_path)
         self.on_event = on_event
         self.on_done = on_done
         self.proc: subprocess.Popen[str] | None = None
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
+        self._run_counter = 0
+        self._active_run = 0
 
     def is_running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
-    def run(self, args: list[str], initial_input: dict | None = None) -> None:
+    def run(self, args: list[str], initial_input: dict | None = None) -> int:
         with self._lock:
             if self.is_running():
                 raise RuntimeError("已有任务在运行")
@@ -69,11 +71,15 @@ class EngineClient:
             if initial_input is not None and self.proc.stdin is not None:
                 self.proc.stdin.write(json.dumps(initial_input, ensure_ascii=False) + "\n")
                 self.proc.stdin.flush()
-            self._thread = threading.Thread(target=self._read, daemon=True)
+            self._run_counter += 1
+            run_id = self._run_counter
+            self._active_run = run_id
+            proc = self.proc
+            self._thread = threading.Thread(target=self._read, args=(proc, run_id), daemon=True)
             self._thread.start()
+            return run_id
 
-    def _read(self) -> None:
-        proc = self.proc
+    def _read(self, proc: subprocess.Popen[str], run_id: int) -> None:
         if proc is None or proc.stdout is None:
             return
         try:
@@ -87,14 +93,15 @@ class EngineClient:
                         event = {"type": "log", "message": line}
                 except json.JSONDecodeError:
                     event = {"type": "log", "message": line}
+                event["_task_id"] = run_id
                 try:
                     self.on_event(event)
                 except Exception as exc:
-                    self.on_event({"type": "log", "message": f"UI callback error: {exc}"})
+                    self.on_event({"type": "log", "message": f"UI callback error: {exc}", "_task_id": run_id})
         finally:
             code = proc.wait()
             if self.on_done:
-                self.on_done(code)
+                self.on_done(code, run_id)
 
     def cancel(self) -> None:
         proc = self.proc
@@ -105,7 +112,15 @@ class EngineClient:
             except (BrokenPipeError, OSError):
                 pass
 
-    def terminate(self) -> None:
+    def terminate(self, wait_seconds: float = 2.0) -> None:
         proc = self.proc
         if proc and self.is_running():
-            proc.terminate()
+            try:
+                proc.terminate()
+                proc.wait(timeout=wait_seconds)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                try:
+                    proc.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    pass
