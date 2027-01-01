@@ -296,6 +296,75 @@ func TestWriteErrorReportNeverWritesPasswords(t *testing.T) {
 	}
 }
 
+func TestRemoveStaleReportKeepsUserFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "precious.log")
+	if err := os.WriteFile(path, []byte("user data\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	removeStaleReport(path)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "user data\n" {
+		t.Fatalf("user file changed: %q", string(data))
+	}
+}
+
+func TestRemoveStaleReportRemovesOwnedReport(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "owned.log")
+	o := Options{OutPath: filepath.Join(dir, "out.pdf"), Lang: "en"}
+	if err := writeErrorReport(path, o, nil, 0, fmt.Errorf("failure")); err != nil {
+		t.Fatal(err)
+	}
+	removeStaleReport(path)
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("owned report still exists, err=%v", err)
+	}
+}
+
+func TestWriteErrorReportPreservesUserFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "notes.log")
+	if err := os.WriteFile(path, []byte("user notes\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	o := Options{OutPath: filepath.Join(dir, "out.pdf"), Lang: "zh"}
+	if err := writeErrorReport(path, o, nil, 0, fmt.Errorf("failure")); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "user notes\n" {
+		t.Fatalf("user file changed: %q", string(data))
+	}
+	if _, err := os.Stat(path + ".1"); err != nil {
+		t.Fatalf("unique report was not written: %v", err)
+	}
+}
+
+func TestChineseDiagnosticMessagesDoNotLeakEnglishTemplates(t *testing.T) {
+	checks := []struct {
+		key  string
+		args []string
+		want string
+	}{
+		{"err.allFailed", nil, "所有图片均处理失败，未生成 PDF"},
+		{"err.readImageBody", []string{"bad.jpg", "image: unknown format"}, "读取「bad.jpg」内容失败"},
+		{"err.jpegBroken", []string{"image: unknown format"}, "JPEG 文件损坏或编码不受支持"},
+	}
+	for _, tc := range checks {
+		got := reportMessage(M(tc.key, "English fallback", tc.args...), false)
+		if got != tc.want {
+			t.Fatalf("%s: got %q, want %q", tc.key, got, tc.want)
+		}
+	}
+}
+
 func TestRunJobEndToEndWithBookmarksAndPaper(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "images")

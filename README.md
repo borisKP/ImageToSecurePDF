@@ -9,9 +9,9 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 项目合并了 [`ImageToPDF_Studio`](https://github.com/borisKP/ImageToPDF_Studio) 与 [`image-to-encrypted-pdf`](https://github.com/borisKP/image-to-encrypted-pdf) 的核心能力。转换逻辑由一份共享 Go 引擎负责，桌面界面按平台使用原生入口。
 
-> 当前稳定版本为 **1.0.3**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
+> 当前稳定版本为 **1.0.4**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
 
-> 1.0.3 修复了 Windows/Linux 前端与 macOS 功能不一致、输出目录误替换、可预测所有者密码、版本号丢失、倒序错误和后台任务竞态。使用旧版本生成过受权限限制的 PDF 时，建议用 1.0.3 重新生成。
+> 1.0.4 继续统一 Windows、Linux 和 macOS 的压缩模式、取消流程、预览生命周期、诊断报告、英文界面和队列状态。使用旧版本生成过受权限限制的 PDF 时，建议用 1.0.4 重新生成。
 
 ## 界面预览
 
@@ -60,6 +60,7 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 可选按原图比例适配
 - 可主动切换到统一纸张模式，再选择 A4、A5、Letter 或 Legal
 - 支持屏幕、均衡、印刷、极限压缩和 JPEG 直通模式。JPEG 直通只在不需要缩放、旋转或重新编码且满足限制时保留原 JPEG，PNG 等格式仍会按 JPEG 输出
+- Windows、Linux 和 macOS 会向同一 Go 引擎传递上述压缩模式与预设参数，桌面端行为保持一致
 - 处理过程中会按目标体积自动再压缩，尽量保留可用画质
 - 为避免异常文件耗尽内存，单张输入限制为 256 MB，解码像素限制为 1 亿像素，超限文件会被跳过并记录到诊断报告
 
@@ -72,7 +73,8 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 打印、复制、编辑和注释权限控制
 - PDF 元数据和文件名书签支持 Unicode
 - 密码不会写入日志或错误报告
-- 不设置 PDF 密码时输出普通 PDF
+- 选择“完全允许”且不填写 PDF 打开密码时输出普通 PDF
+- 默认“仅允许阅读”即使不填写打开密码也会生成受权限限制的加密 PDF，这是为了避免误输出可打印、可复制的文件
 
 ### 输出与任务
 
@@ -109,9 +111,9 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 macOS 构建会生成以下三种包：
 
-- `ImageToSecurePDF-1.0.3-macOS-arm64.dmg`
-- `ImageToSecurePDF-1.0.3-macOS-x86_64.dmg`
-- `ImageToSecurePDF-1.0.3-macOS-universal.dmg`
+- `ImageToSecurePDF-1.0.4-macOS-arm64.dmg`
+- `ImageToSecurePDF-1.0.4-macOS-x86_64.dmg`
+- `ImageToSecurePDF-1.0.4-macOS-universal.dmg`
 
 Apple Silicon Mac 推荐 Universal 或 arm64。Intel Mac 使用 x86_64 或 Universal。
 

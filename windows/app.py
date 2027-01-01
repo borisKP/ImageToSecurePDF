@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QSettings, Qt, QObject, QTimer, Signal, QUrl
+from PySide6.QtCore import QByteArray, QItemSelectionModel, QSettings, Qt, QObject, QTimer, Signal, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog,
@@ -74,10 +74,10 @@ ZH = {
     "col_no": "#", "col_name": "文件名", "col_path": "路径", "col_size": "原图大小", "top": "顶", "up": "上移", "down": "下移", "bottom": "底", "reverse": "倒序", "restore": "恢复默认", "remove": "移除", "clear": "清空",
     "preview": "图片预览与位置信息", "preview_toggle": "显示图片预览", "rotate_left": "左转", "rotate_right": "右转", "mirror_h": "水平", "mirror_v": "垂直", "no_preview": "选择一张图片查看预览", "preview_off": "图片预览已关闭\n\n不解码图片，也不在磁盘生成临时预览文件。\n位置信息仍可在下方查看。", "prev": "← 上一张", "next": "下一张 →", "copy": "复制路径", "reveal": "在文件夹中显示",
     "pdf_security": "PDF 安全", "pdf_password": "打开密码", "pdf_confirm": "确认密码", "permission": "权限限制", "read_only": "仅允许阅读（禁止打印、复制和编辑）", "read_print": "允许阅读和打印", "allow_all": "完全允许", "password_hint": "留空且权限完全允许时输出明文 PDF",
-    "compression": "压缩策略", "mobile": "手机阅读尺寸", "compact": "压缩尺寸", "target": "目标体积", "edge": "长边", "quality": "画质", "page": "页面", "page_image": "原图比例", "page_fit": "按原图比例适配", "page_paper": "统一纸张", "paper": "纸张",
-    "output": "输出文件", "output_path": "输出路径", "choose_output": "浏览…", "report": "有警告或失败时写诊断报告", "advanced": "高级设置…",
+    "compression": "压缩策略", "compression_mode": "压缩模式", "mode_target": "目标体积", "mode_preset": "预设", "mode_lossless": "JPEG 直通", "preset": "预设档位", "preset_screen": "屏幕", "preset_balanced": "均衡", "preset_print": "印刷", "preset_small": "极限压缩", "mobile": "手机阅读尺寸", "compact": "压缩尺寸", "target": "目标体积", "edge": "长边", "quality": "画质", "page": "页面", "page_image": "原图比例", "page_fit": "按原图比例适配", "page_paper": "统一纸张", "paper": "纸张",
+    "output": "输出文件", "output_path": "输出路径", "choose_output": "浏览…", "report": "有警告或失败时写诊断报告", "advanced": "高级设置…", "custom_permissions": "使用自定义权限",
     "generate": "开始生成 PDF", "cancel": "取消", "show_result": "打开预览", "reveal_result": "显示成品", "queue": "任务队列", "add_queue": "加入队列", "logs": "引擎日志",
-    "ready": "准备就绪", "reading": "正在读取图片清单…", "generating": "正在生成…", "list_ok": "已读取 {0} 张图片", "done": "完成：{0} 页 · {1} · 耗时 {2}", "failed": "失败（退出码 {0}）", "cancelled": "已取消", "missing": "请先选择来源、读取清单并填写输出文件", "busy": "当前任务仍在运行，请稍候", "password_mismatch": "两次输入的 PDF 密码不一致", "invalid_target": "目标体积必须在 1–500 MB 之间", "invalid_edge": "长边必须在 400–6000 px 之间", "invalid_quality": "画质必须在 25–95 之间", "selected": "已选择 {0} 张图片", "out_suffix": "_压缩加密", "err.outIsDir": "输出路径是文件夹，请选择一个 PDF 文件名", "about": "关于", "about_text": "统一 Go 引擎 · 完全离线 · MIT 许可", "language": "语言", "theme": "外观", "auto": "跟随系统", "light": "浅色", "dark": "深色", "zh": "中文", "en": "English", "exit": "退出", "file": "文件", "view": "显示", "help": "帮助", "about_title": "关于 ImageToSecurePDF", "stop_requested": "正在取消…", "advanced_title": "高级设置", "owner_pass": "所有者密码", "bookmarks": "按文件名生成书签", "allow_print": "允许打印", "allow_copy": "允许复制", "allow_modify": "允许修改", "allow_annotate": "允许注释", "dpi_source": "DPI 来源", "auto_dpi": "读取元数据", "fixed_dpi": "固定 DPI", "margin": "页边距 mm", "restore_layout": "重置布局", "log_report": "已生成诊断报告：{0}", "error_unknown": "未知错误", "error_helper": "找不到共享引擎，请检查安装是否完整。", "source_busy": "当前任务运行中，无法更换来源", "queue_empty": "任务队列为空", "queue_added": "已加入任务队列：{0}", "queue_running": "队列正在运行", "queue_start": "开始队列", "queue_clear": "清空已完成", "queue_remove": "移除选中", "queue_waiting": "等待中", "queue_done": "完成", "queue_failed": "失败", "queue_dialog": "任务队列", "path": "路径", "archive": "压缩包", "folder": "文件夹", "image": "单张图片", "source_location": "来源位置", "dimensions": "原始尺寸", "manual_rotation": "手动旋转 {0}°", "exif_rotation": "EXIF 方向已自动转正（{0}）", "default_title": "图片合集",
+    "ready": "准备就绪", "reading": "正在读取图片清单…", "generating": "正在生成…", "list_ok": "已读取 {0} 张图片", "done": "完成：{0} 页 · {1} · 耗时 {2}", "failed": "失败（退出码 {0}）", "cancelled": "已取消", "missing": "请先选择来源、读取清单并填写输出文件", "busy": "当前任务仍在运行，请稍候", "password_mismatch": "两次输入的 PDF 密码不一致", "invalid_target": "目标体积必须在 1–500 MB 之间", "invalid_edge": "长边必须在 400–6000 px 之间", "invalid_quality": "画质必须在 25–95 之间", "selected": "已选择 {0} 张图片", "out_suffix": "_压缩加密", "err.outIsDir": "输出路径是文件夹，请选择一个 PDF 文件名", "about": "关于", "about_text": "统一 Go 引擎 · 完全离线 · MIT 许可", "language": "语言", "theme": "外观", "auto": "跟随系统", "light": "浅色", "dark": "深色", "zh": "中文", "en": "English", "exit": "退出", "file": "文件", "view": "显示", "help": "帮助", "about_title": "关于 ImageToSecurePDF", "stop_requested": "正在取消…", "advanced_title": "高级设置", "owner_pass": "所有者密码", "bookmarks": "按文件名生成书签", "allow_print": "允许打印", "allow_copy": "允许复制", "allow_modify": "允许修改", "allow_annotate": "允许注释", "dpi_source": "DPI 来源", "auto_dpi": "读取元数据", "fixed_dpi": "固定 DPI", "margin": "页边距 mm", "restore_layout": "重置布局", "log_report": "已生成诊断报告：{0}", "error_unknown": "未知错误", "error_helper": "找不到共享引擎，请检查安装是否完整。", "source_busy": "当前任务运行中，无法更换来源", "queue_empty": "任务队列为空", "queue_added": "已加入任务队列：{0}", "queue_running": "队列正在运行", "queue_start": "开始队列", "queue_clear": "清空已完成", "queue_remove": "移除选中", "queue_waiting": "等待中", "queue_done": "完成", "queue_failed": "失败", "queue_cancelled": "已取消", "queue_dialog": "任务队列", "path": "路径", "archive": "压缩包", "folder": "文件夹", "image": "单张图片", "source_location": "来源位置", "dimensions": "原始尺寸", "manual_rotation": "手动旋转 {0}°", "exif_rotation": "EXIF 方向已自动转正（{0}）", "default_title": "图片合集",
     "quality_poor": "较差", "quality_fair": "一般", "quality_medium": "中等", "quality_good": "良好", "quality_fine": "优良", "quality_best": "极佳", "selected_item": "第 {0} / {1} 张 · {2}",
 }
 EN = {
@@ -87,10 +87,10 @@ EN = {
     "col_no": "#", "col_name": "File", "col_path": "Path", "col_size": "Original size", "top": "Top", "up": "Up", "down": "Down", "bottom": "End", "reverse": "Reverse", "restore": "Restore", "remove": "Remove", "clear": "Clear",
     "preview": "Preview & location", "preview_toggle": "Show preview", "rotate_left": "Rotate L", "rotate_right": "Rotate R", "mirror_h": "Mirror H", "mirror_v": "Mirror V", "no_preview": "Select an image to preview", "preview_off": "Image preview is off\n\nNo image is decoded and no temporary preview file is written.\nLocation information remains available below.", "prev": "← Prev", "next": "Next →", "copy": "Copy path", "reveal": "Reveal",
     "pdf_security": "PDF Security", "pdf_password": "Open password", "pdf_confirm": "Confirm password", "permission": "Permissions", "read_only": "Read only (no print, copy or edit)", "read_print": "Read and print", "allow_all": "Allow all", "password_hint": "Blank with all permissions creates a plain PDF",
-    "compression": "Compression", "mobile": "Phone reading size", "compact": "Compact size", "target": "Target", "edge": "Edge", "quality": "Quality", "page": "Page", "page_image": "Original ratio", "page_fit": "Fit original ratio", "page_paper": "Fixed paper", "paper": "Paper",
-    "output": "Output File", "output_path": "Path", "choose_output": "Browse…", "report": "Write a diagnostic report on warning or failure", "advanced": "Advanced…",
+    "compression": "Compression", "compression_mode": "Compression mode", "mode_target": "Target size", "mode_preset": "Preset", "mode_lossless": "JPEG direct", "preset": "Preset", "preset_screen": "Screen", "preset_balanced": "Balanced", "preset_print": "Print", "preset_small": "Extreme", "mobile": "Phone reading size", "compact": "Compact size", "target": "Target", "edge": "Edge", "quality": "Quality", "page": "Page", "page_image": "Original ratio", "page_fit": "Fit original ratio", "page_paper": "Fixed paper", "paper": "Paper",
+    "output": "Output File", "output_path": "Path", "choose_output": "Browse…", "report": "Write a diagnostic report on warning or failure", "advanced": "Advanced…", "custom_permissions": "Use custom permissions",
     "generate": "Generate PDF", "cancel": "Cancel", "show_result": "Open preview", "reveal_result": "Show result", "queue": "Task queue", "add_queue": "Add to queue", "logs": "Engine log",
-    "ready": "Ready", "reading": "Reading image list…", "generating": "Generating…", "list_ok": "Read {0} images", "done": "Done: {0} pages · {1} · {2}", "failed": "Failed (exit code {0})", "cancelled": "Cancelled", "missing": "Choose a source, read the list and set an output file first", "busy": "A task is still running. Please wait", "password_mismatch": "The two PDF passwords do not match", "invalid_target": "Target size must be between 1 and 500 MB", "invalid_edge": "Long edge must be between 400 and 6000 px", "invalid_quality": "Quality must be between 25 and 95", "selected": "{0} images selected", "out_suffix": "_encrypted", "err.outIsDir": "The output path is a folder; choose a PDF file name", "about": "About", "about_text": "Shared Go engine · offline · MIT license", "language": "Language", "theme": "Appearance", "auto": "System", "light": "Light", "dark": "Dark", "zh": "中文", "en": "English", "exit": "Exit", "file": "File", "view": "View", "help": "Help", "about_title": "About ImageToSecurePDF", "stop_requested": "Cancelling…", "advanced_title": "Advanced settings", "owner_pass": "Owner password", "bookmarks": "Create filename bookmarks", "allow_print": "Allow printing", "allow_copy": "Allow copying", "allow_modify": "Allow modification", "allow_annotate": "Allow annotations", "dpi_source": "DPI source", "auto_dpi": "Read metadata", "fixed_dpi": "Fixed DPI", "margin": "Margin mm", "restore_layout": "Reset layout", "log_report": "Diagnostic report written: {0}", "error_unknown": "Unknown error", "error_helper": "The shared engine is missing. Check that the installation is complete.", "source_busy": "A task is running. The source cannot be changed", "queue_empty": "The task queue is empty", "queue_added": "Added to queue: {0}", "queue_running": "Queue is running", "queue_start": "Start queue", "queue_clear": "Clear finished", "queue_remove": "Remove selected", "queue_waiting": "Waiting", "queue_done": "Done", "queue_failed": "Failed", "queue_dialog": "Task queue", "path": "Path", "archive": "Archive", "folder": "Folder", "image": "Single image", "source_location": "Location", "dimensions": "Original size", "manual_rotation": "Manual rotation {0}°", "exif_rotation": "EXIF orientation fixed ({0})", "default_title": "Images", "quality_poor": "Poor", "quality_fair": "Fair", "quality_medium": "Medium", "quality_good": "Good", "quality_fine": "Excellent", "quality_best": "Superb", "selected_item": "{0} / {1} · {2}",
+    "ready": "Ready", "reading": "Reading image list…", "generating": "Generating…", "list_ok": "Read {0} images", "done": "Done: {0} pages · {1} · {2}", "failed": "Failed (exit code {0})", "cancelled": "Cancelled", "missing": "Choose a source, read the list and set an output file first", "busy": "A task is still running. Please wait", "password_mismatch": "The two PDF passwords do not match", "invalid_target": "Target size must be between 1 and 500 MB", "invalid_edge": "Long edge must be between 400 and 6000 px", "invalid_quality": "Quality must be between 25 and 95", "selected": "{0} images selected", "out_suffix": "_encrypted", "err.outIsDir": "The output path is a folder; choose a PDF file name", "about": "About", "about_text": "Shared Go engine · offline · MIT license", "language": "Language", "theme": "Appearance", "auto": "System", "light": "Light", "dark": "Dark", "zh": "中文", "en": "English", "exit": "Exit", "file": "File", "view": "View", "help": "Help", "about_title": "About ImageToSecurePDF", "stop_requested": "Cancelling…", "advanced_title": "Advanced settings", "owner_pass": "Owner password", "bookmarks": "Create filename bookmarks", "allow_print": "Allow printing", "allow_copy": "Allow copying", "allow_modify": "Allow modification", "allow_annotate": "Allow annotations", "dpi_source": "DPI source", "auto_dpi": "Read metadata", "fixed_dpi": "Fixed DPI", "margin": "Margin mm", "restore_layout": "Reset layout", "log_report": "Diagnostic report written: {0}", "error_unknown": "Unknown error", "error_helper": "The shared engine is missing. Check that the installation is complete.", "source_busy": "A task is running. The source cannot be changed", "queue_empty": "The task queue is empty", "queue_added": "Added to queue: {0}", "queue_running": "Queue is running", "queue_start": "Start queue", "queue_clear": "Clear finished", "queue_remove": "Remove selected", "queue_waiting": "Waiting", "queue_done": "Done", "queue_failed": "Failed", "queue_cancelled": "Cancelled", "queue_dialog": "Task queue", "path": "Path", "archive": "Archive", "folder": "Folder", "image": "Single image", "source_location": "Location", "dimensions": "Original size", "manual_rotation": "Manual rotation {0}°", "exif_rotation": "EXIF orientation fixed ({0})", "default_title": "Images", "quality_poor": "Poor", "quality_fair": "Fair", "quality_medium": "Medium", "quality_good": "Good", "quality_fine": "Excellent", "quality_best": "Superb", "selected_item": "{0} / {1} · {2}",
 }
 
 
@@ -187,6 +187,7 @@ class MainWindow(QMainWindow):
         self.queue_specs: list[dict] = []
         self.queue_running = False
         self._queue_current = None
+        self._build_succeeded = False
         self._labels: dict[str, QLabel] = {}
         self._buttons: dict[str, QPushButton] = {}
         self._menus: dict[str, object] = {}
@@ -209,6 +210,7 @@ class MainWindow(QMainWindow):
 
     def button(self, key: str, slot=None) -> QPushButton:
         w = QPushButton(self.tr(key))
+        w.setMinimumWidth(0)
         self._buttons[key] = w
         if slot:
             w.clicked.connect(slot)
@@ -223,8 +225,8 @@ class MainWindow(QMainWindow):
         return splitter
 
     def build_ui(self):
-        self.setMinimumSize(1120, 780)
-        self.resize(1320, 820)
+        self.setMinimumSize(1180, 780)
+        self.resize(1440, 900)
         self.setAcceptDrops(True)
         self._build_menu()
         central = QWidget()
@@ -244,6 +246,8 @@ class MainWindow(QMainWindow):
         self.security_card = self._build_security_card()
         self.compression_card = self._build_compression_card()
         self.output_card = self._build_output_card()
+        for card in (self.source_card, self.list_card, self.preview_card, self.security_card, self.compression_card, self.output_card):
+            card.setMinimumSize(0, 0)
         left.addWidget(self.source_card); left.addWidget(self.list_card)
         right.addWidget(self.security_card); right.addWidget(self.compression_card); right.addWidget(self.output_card)
         columns.addWidget(left); columns.addWidget(self.preview_card); columns.addWidget(right)
@@ -285,9 +289,11 @@ class MainWindow(QMainWindow):
 
     def _build_source_card(self):
         box = QGroupBox(); layout = QVBoxLayout(box)
-        source_row = QHBoxLayout()
-        self.source = QLineEdit(); self.source.setReadOnly(True); self.source.setPlaceholderText(self.tr("source_placeholder")); source_row.addWidget(self.source, 1)
-        source_row.addWidget(self.button("add_archive", self.choose_archive)); source_row.addWidget(self.button("add_folder", self.choose_folder)); source_row.addWidget(self.button("read", self.load_list)); layout.addLayout(source_row)
+        self.source = QLineEdit(); self.source.setReadOnly(True); self.source.setPlaceholderText(self.tr("source_placeholder")); layout.addWidget(self.source)
+        source_buttons = QHBoxLayout()
+        for key, slot in (("add_archive", self.choose_archive), ("add_folder", self.choose_folder), ("read", self.load_list)):
+            button = self.button(key, slot); button.setMinimumWidth(0); source_buttons.addWidget(button, 1)
+        layout.addLayout(source_buttons)
         pass_row = QHBoxLayout(); self.archive_pass = QLineEdit(); self.archive_pass.setEchoMode(QLineEdit.EchoMode.Password); pass_row.addWidget(self.archive_pass, 1)
         self.show_archive_pass = QCheckBox(); self.show_archive_pass.toggled.connect(lambda on: self.archive_pass.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password)); pass_row.addWidget(self.show_archive_pass); layout.addWidget(self._row_with_label("archive_pass", pass_row))
         self.archive_hint = self.label("archive_hint"); self.archive_hint.setObjectName("hint"); self.archive_hint.setWordWrap(True); layout.addWidget(self.archive_hint)
@@ -296,25 +302,28 @@ class MainWindow(QMainWindow):
 
     def _build_list_card(self):
         box = QGroupBox(); layout = QVBoxLayout(box)
-        self.list_title = self.label("list"); self.list_title.setObjectName("section"); layout.addWidget(self.list_title)
         self.table = ImageTable(); self.list = self.table; self.table.setHorizontalHeaderLabels(["", "", "", ""]); self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents); self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive); self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch); self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         self.table.itemSelectionChanged.connect(self.selection_changed); self.table.itemChanged.connect(self.item_changed); self.table.orderChanged.connect(self.order_changed); self.table.sourceDropped.connect(self.set_source); layout.addWidget(self.table, 1)
-        actions = QHBoxLayout()
-        for key, slot in (("top", lambda: self.move_selected(-999)), ("up", lambda: self.move_selected(-1)), ("down", lambda: self.move_selected(1)), ("bottom", lambda: self.move_selected(999)), ("reverse", self.reverse), ("restore", self.restore_items), ("remove", self.remove_selected), ("clear", self.clear_list)):
-            actions.addWidget(self.button(key, slot))
+        actions = QGridLayout()
+        for index, (key, slot) in enumerate((("top", lambda: self.move_selected(-999)), ("up", lambda: self.move_selected(-1)), ("down", lambda: self.move_selected(1)), ("bottom", lambda: self.move_selected(999)), ("reverse", self.reverse), ("restore", self.restore_items), ("remove", self.remove_selected), ("clear", self.clear_list))):
+            button = self.button(key, slot); button.setMinimumWidth(0)
+            actions.addWidget(button, index // 4, index % 4)
         layout.addLayout(actions)
         return box
 
     def _build_preview_card(self):
         box = QGroupBox(); layout = QVBoxLayout(box)
-        top = QHBoxLayout(); self._labels["preview"] = QLabel(self.tr("preview")); self._labels["preview"].setObjectName("section"); top.addWidget(self._labels["preview"]); top.addStretch(1)
-        for key, slot in (("rotate_left", lambda: self.transform_selected(-90, 0)), ("rotate_right", lambda: self.transform_selected(90, 0)), ("mirror_h", lambda: self.transform_selected(0, 1)), ("mirror_v", lambda: self.transform_selected(0, 2))): top.addWidget(self.button(key, slot))
+        top = QHBoxLayout(); top.addStretch(1)
         self.preview_toggle = QCheckBox(self.tr("preview_toggle")); self.preview_toggle.setChecked(self.preview_enabled); self.preview_toggle.toggled.connect(self.toggle_preview); top.addWidget(self.preview_toggle); layout.addLayout(top)
+        tools = QHBoxLayout()
+        for key, slot in (("rotate_left", lambda: self.transform_selected(-90, 0)), ("rotate_right", lambda: self.transform_selected(90, 0)), ("mirror_h", lambda: self.transform_selected(0, 1)), ("mirror_v", lambda: self.transform_selected(0, 2))):
+            button = self.button(key, slot); button.setMinimumWidth(0); tools.addWidget(button, 1)
+        layout.addLayout(tools)
         self.preview_canvas = QFrame(); self.preview_canvas.setObjectName("previewCanvas"); self.preview_grid = QGridLayout(self.preview_canvas); self.preview_grid.setContentsMargins(8, 8, 8, 8); self.preview_grid.setSpacing(6); layout.addWidget(self.preview_canvas, 1)
         self.preview_message = QLabel(self.tr("no_preview")); self.preview_message.setAlignment(Qt.AlignmentFlag.AlignCenter); self.preview_message.setWordWrap(True); self.preview_grid.addWidget(self.preview_message, 0, 0)
         self.details = QLabel(); self.details.setObjectName("hint"); self.details.setWordWrap(True); layout.addWidget(self.details)
         nav = QHBoxLayout(); self.prev_button = self.button("prev", self.prev_image); self.next_button = self.button("next", self.next_image); self.copy_button = self.button("copy", self.copy_path); self.reveal_button = self.button("reveal", self.reveal_path)
-        for b in (self.prev_button, self.next_button, self.copy_button, self.reveal_button): nav.addWidget(b)
+        for b in (self.prev_button, self.next_button, self.copy_button, self.reveal_button): b.setMinimumWidth(0); nav.addWidget(b, 1)
         layout.addLayout(nav); self._set_preview_buttons(False)
         return box
 
@@ -331,7 +340,9 @@ class MainWindow(QMainWindow):
 
     def _build_compression_card(self):
         box = QGroupBox(); form = QFormLayout(box)
-        presets = QHBoxLayout(); presets.addWidget(self.button("mobile", self.apply_mobile_preset)); presets.addWidget(self.button("compact", self.apply_compact_preset)); form.addRow("", presets)
+        self.compression_mode = QComboBox(); self.compression_mode.addItem("", "target-mb"); self.compression_mode.addItem("", "preset"); self.compression_mode.addItem("", "lossless"); self.compression_mode.currentIndexChanged.connect(self.compression_mode_changed); form.addRow(self.label("compression_mode"), self.compression_mode)
+        self.preset = QComboBox(); self.preset.addItem("", "screen"); self.preset.addItem("", "balanced"); self.preset.addItem("", "print"); self.preset.addItem("", "small"); form.addRow(self.label("preset"), self.preset)
+        presets = QHBoxLayout(); mobile = self.button("mobile", self.apply_mobile_preset); compact = self.button("compact", self.apply_compact_preset); mobile.setMinimumWidth(0); compact.setMinimumWidth(0); presets.addWidget(mobile, 1); presets.addWidget(compact, 1); form.addRow("", presets)
         self.target = QSpinBox(); self.target.setRange(1, 500); self.target.setValue(20); self.target.setSuffix(" MB")
         self.edge = QSpinBox(); self.edge.setRange(400, 6000); self.edge.setValue(1600); self.edge.setSuffix(" px")
         form.addRow(self.label("target"), self.target); form.addRow(self.label("edge"), self.edge)
@@ -353,7 +364,7 @@ class MainWindow(QMainWindow):
         bar = QFrame(); bar.setObjectName("bottomBar"); layout = QHBoxLayout(bar); layout.setContentsMargins(4, 4, 4, 4)
         self.status = QLabel(self.tr("ready")); self.status.setObjectName("status"); layout.addWidget(self.status); self.progress = QProgressBar(); self.progress.setRange(0, 100); self.progress.setValue(0); layout.addWidget(self.progress, 1)
         self.show_result_button = self.button("show_result", self.show_result); self.reveal_result_button = self.button("reveal_result", self.reveal_result); self.queue_button = self.button("queue", self.show_queue); self.add_queue_button = self.button("add_queue", self.add_to_queue); self.cancel_button = self.button("cancel", self.cancel_task); self.cancel = self.cancel_button; self.generate_button = self.button("generate", self.build); self.generate = self.generate_button; self.generate_button.setObjectName("primary")
-        for b in (self.show_result_button, self.reveal_result_button, self.queue_button, self.add_queue_button, self.cancel_button, self.generate_button): layout.addWidget(b)
+        for b in (self.show_result_button, self.reveal_result_button, self.queue_button, self.add_queue_button, self.cancel_button, self.generate_button): b.setMinimumWidth(0); layout.addWidget(b, 1 if b is not self.generate_button else 2)
         self.show_result_button.setEnabled(False); self.reveal_result_button.setEnabled(False); self.cancel_button.setEnabled(False)
         return bar
 
@@ -396,8 +407,8 @@ class MainWindow(QMainWindow):
         self.lang_combo.setItemText(0, self.tr("zh")); self.lang_combo.setItemText(1, self.tr("en")); self.theme_combo.setItemText(0, self.tr("auto")); self.theme_combo.setItemText(1, self.tr("light")); self.theme_combo.setItemText(2, self.tr("dark"))
         for key, widget in self._labels.items(): widget.setText(self.tr(key))
         for key, widget in self._buttons.items(): widget.setText(self.tr(key))
-        self.source.setPlaceholderText(self.tr("source_placeholder")); self.archive_hint.setText(self.tr("archive_hint")); self.preview_toggle.setText(self.tr("preview_toggle")); self.show_archive_pass.setText(self.tr("show")); self.show_pdf_pass.setText(self.tr("show")); self.report.setText(self.tr("report")); self.password_hint.setText(self.tr("password_hint")); self.list_title.setText(self.tr("list_custom" if self._is_custom_order() else "list")); self.version_badge.setText(f"v{VERSION}")
-        self.permission.setItemText(0, self.tr("read_only")); self.permission.setItemText(1, self.tr("read_print")); self.permission.setItemText(2, self.tr("allow_all")); self.page_mode.setItemText(0, self.tr("page_image")); self.page_mode.setItemText(1, self.tr("page_fit")); self.page_mode.setItemText(2, self.tr("page_paper"))
+        self.source.setPlaceholderText(self.tr("source_placeholder")); self.archive_hint.setText(self.tr("archive_hint")); self.preview_toggle.setText(self.tr("preview_toggle")); self.show_archive_pass.setText(self.tr("show")); self.show_pdf_pass.setText(self.tr("show")); self.report.setText(self.tr("report")); self.password_hint.setText(self.tr("password_hint")); self.version_badge.setText(f"v{VERSION}")
+        self.permission.setItemText(0, self.tr("read_only")); self.permission.setItemText(1, self.tr("read_print")); self.permission.setItemText(2, self.tr("allow_all")); self.page_mode.setItemText(0, self.tr("page_image")); self.page_mode.setItemText(1, self.tr("page_fit")); self.page_mode.setItemText(2, self.tr("page_paper")); self.compression_mode.setItemText(0, self.tr("mode_target")); self.compression_mode.setItemText(1, self.tr("mode_preset")); self.compression_mode.setItemText(2, self.tr("mode_lossless")); self.preset.setItemText(0, self.tr("preset_screen")); self.preset.setItemText(1, self.tr("preset_balanced")); self.preset.setItemText(2, self.tr("preset_print")); self.preset.setItemText(3, self.tr("preset_small"))
         self.table.setHorizontalHeaderLabels([self.tr("col_no"), self.tr("col_name"), self.tr("col_path"), self.tr("col_size")]); self._menus["file"].setTitle(self.tr("file")); self._menus["view"].setTitle(self.tr("view")); self._menus["help"].setTitle(self.tr("help")); self._menus["reset"].setText(self.tr("restore_layout")); self._menus["about"].setText(self.tr("about")); self._menus["exit"].setText(self.tr("exit"))
         for action, key in self._menus["file_actions"]: action.setText(self.tr(key))
         if hasattr(self, "preview_message"):
@@ -430,7 +441,14 @@ class MainWindow(QMainWindow):
     def reset_layout(self):
         self.settings.remove("geometry")
         for key in ("main", "columns", "left", "right"): self.settings.remove(self._build_layout_key(key))
-        self.resize(1320, 820); QTimer.singleShot(0, self.restore_layout)
+        self.resize(1440, 900); QTimer.singleShot(0, self._reset_splitters)
+
+    def _reset_splitters(self):
+        self.main_split.setSizes([self.height() - 190, 150])
+        columns = self.main_split.widget(0)
+        columns.setSizes([max(320, int(columns.width() * 0.30)), max(420, int(columns.width() * 0.42)), max(320, int(columns.width() * 0.28))])
+        columns.widget(0).setSizes([180, max(220, columns.widget(0).height() - 190)])
+        columns.widget(2).setSizes([160, 230, max(180, columns.widget(2).height() - 410)])
 
     def _status(self, text: str, color: str | None = None):
         self.status.setText(text); self.status.setStyleSheet(f"color: {color};" if color else "")
@@ -438,12 +456,21 @@ class MainWindow(QMainWindow):
     def _append_log(self, text: str, event: dict | None = None):
         self._log_records.append(("event", copy.deepcopy(event)) if event is not None else ("text", text)); self.logs.appendPlainText(text)
 
+    def _append_event(self, key: str, *args):
+        event = {"ui_key": key, "args": list(args)}
+        self._log_records.append(("event", event)); self.logs.appendPlainText(self.event_text(event))
+
     def render_logs(self):
         self.logs.clear()
         for kind, value in self._log_records:
             self.logs.appendPlainText(self.event_text(value) if kind == "event" else str(value))
 
     def event_text(self, event: dict) -> str:
+        ui_key = event.get("ui_key") if isinstance(event, dict) else None
+        if ui_key:
+            text = self.tr(str(ui_key))
+            for i, value in enumerate(event.get("args", [])): text = text.replace("{" + str(i) + "}", str(value))
+            return text
         key = event.get("key") if isinstance(event, dict) else None
         if key:
             entry = self.messages.get(key, {}) if isinstance(self.messages, dict) else {}
@@ -457,7 +484,9 @@ class MainWindow(QMainWindow):
         return self.client.is_running()
 
     def _launch_error(self, exc: Exception) -> str:
-        return self.tr("error_helper") if isinstance(exc, FileNotFoundError) else str(exc)
+        if isinstance(exc, FileNotFoundError): return self.tr("error_helper")
+        if isinstance(exc, RuntimeError): return self.tr("busy")
+        return str(exc)
 
     def set_source(self, path: str):
         if not path: return
@@ -494,7 +523,7 @@ class MainWindow(QMainWindow):
         if self._active():
             if self.job_kind == "thumb": self.client.terminate()
             else: self._status(self.tr("busy"), "#d97706"); return
-        self.progress.setValue(0); self.items = []; self.original_items = []; self.populate_table(); self._clear_preview(); self.job_kind = "list"; self._last_error = ""; self._status(self.tr("reading")); self._append_log(self.tr("reading"))
+        self.progress.setValue(0); self.items = []; self.original_items = []; self.populate_table(); self._clear_preview(); self.job_kind = "list"; self._last_error = ""; self._status(self.tr("reading")); self._append_event("reading")
         try: self.active_task_id = self.client.run(["list", "--src", self.source_path, "--archive-pass-stdin"], {"archivePass": self.archive_pass.text()})
         except (OSError, RuntimeError) as exc: self.active_task_id = None; message = self._launch_error(exc); self._status(message, "#dc2626"); self._append_log(message)
 
@@ -518,7 +547,9 @@ class MainWindow(QMainWindow):
             idx = int(item.get("index", -1))
             if 0 <= idx < len(rotations): rotations[idx] = str(int(item.get("rotation", 0)) % 360); mirrors[idx] = str(int(item.get("mirror", 0)) & 3)
         allow_print, allow_copy, allow_modify, allow_annotate = self._permission_flags()
-        args = ["build", "--src", self.source_path, "--secrets-stdin", "--out", out, "--target-mb", str(self.target.value()), "--max-edge", str(self.edge.value()), "--quality", str(self.quality.value()), "--page", page, "--lang", self.lang, "--title", self.tr("default_title"), "--order", ",".join(str(x["index"]) for x in selected), "--rotations", ",".join(rotations), "--mirrors", ",".join(mirrors), f"--allow-print={str(allow_print).lower()}", f"--allow-copy={str(allow_copy).lower()}", f"--allow-modify={str(allow_modify).lower()}", f"--allow-annotate={str(allow_annotate).lower()}", f"--bookmarks={str(bool(self._advanced.get('bookmarks', True))).lower()}", "--dpi-source", str(self._advanced.get("dpiSource", "auto")), "--fixed-dpi", str(self._advanced.get("fixedDpi", 150.0)), "--margin-mm", str(self._advanced.get("margin", 0.0))]
+        compression_mode = str(self.compression_mode.currentData() or "target-mb")
+        args = ["build", "--src", self.source_path, "--secrets-stdin", "--out", out, "--target-mb", str(self.target.value()), "--max-edge", str(self.edge.value()), "--quality", str(self.quality.value()), "--compression-mode", compression_mode, "--page", page, "--lang", self.lang, "--title", self.tr("default_title"), "--order", ",".join(str(x["index"]) for x in selected), "--rotations", ",".join(rotations), "--mirrors", ",".join(mirrors), f"--allow-print={str(allow_print).lower()}", f"--allow-copy={str(allow_copy).lower()}", f"--allow-modify={str(allow_modify).lower()}", f"--allow-annotate={str(allow_annotate).lower()}", f"--bookmarks={str(bool(self._advanced.get('bookmarks', True))).lower()}", "--dpi-source", str(self._advanced.get("dpiSource", "auto")), "--fixed-dpi", str(self._advanced.get("fixedDpi", 150.0)), "--margin-mm", str(self._advanced.get("margin", 0.0))]
+        if compression_mode == "preset": args += ["--preset", str(self.preset.currentData() or "balanced")]
         if page == "paper": args += ["--paper", str(self.paper.currentText())]
         if self.report.isChecked(): args += ["--error-log", str(Path(out).with_name(Path(out).stem + ("_error_report.log" if self.lang == "en" else "_错误报告.log")))]
         return args
@@ -532,16 +563,21 @@ class MainWindow(QMainWindow):
         self._start_build(args, {"archivePass": self.archive_pass.text(), "pdfPass": self.pdf_pass.text(), "ownerPass": self._advanced.get("ownerPass", "")})
 
     def _start_build(self, args, secrets, queued=False):
-        self.job_kind = "build"; self._cancel_requested = False; self._last_error = ""; self.result_path = ""; self.show_result_button.setEnabled(False); self.reveal_result_button.setEnabled(False); self.progress.setValue(0); self.cancel_button.setEnabled(True); self.generate_button.setEnabled(False); self._status(self.tr("generating")); self._queue_current = self._queue_current if queued else None
+        self.job_kind = "build"; self._cancel_requested = False; self._build_succeeded = False; self._last_error = ""; self.result_path = ""; self.show_result_button.setEnabled(False); self.reveal_result_button.setEnabled(False); self.progress.setValue(0); self.cancel_button.setEnabled(True); self.generate_button.setEnabled(False); self._status(self.tr("generating")); self._queue_current = self._queue_current if queued else None
         try: self.active_task_id = self.client.run(args, secrets)
-        except (OSError, RuntimeError) as exc: self.active_task_id = None; self.generate_button.setEnabled(True); self.cancel_button.setEnabled(False); message = self._launch_error(exc); self._status(message, "#dc2626"); self._append_log(message)
+        except (OSError, RuntimeError) as exc:
+            self.active_task_id = None; self.job_kind = ""; self.generate_button.setEnabled(True); self.cancel_button.setEnabled(False)
+            message = self._launch_error(exc); self._status(message, "#dc2626"); self._append_log(message)
+            if self._queue_current is not None:
+                self._queue_current["status"] = "failed"; self._queue_current["detail"] = self.tr("queue_failed"); self.refresh_queue_dialog(); self._queue_current = None
+                self.queue_running = False
 
     def cancel_task(self):
         if not self._active(): return
-        if self.job_kind == "build": self._cancel_requested = True; self.client.cancel(); self._status(self.tr("stop_requested"), "#d97706")
+        if self.job_kind == "build": self._cancel_requested = True; self.queue_running = False; self.client.cancel(); self._status(self.tr("stop_requested"), "#d97706")
         else: self.client.terminate(); self._status(self.tr("cancelled"), "#d97706")
 
-    def order_changed(self): self.sync_items_from_table(); self.list_title.setText(self.tr("list_custom" if self._is_custom_order() else "list")); self._update_preview_after_order()
+    def order_changed(self): self.sync_items_from_table(); self.list_card.setTitle(self.tr("list_custom" if self._is_custom_order() else "list")); self._update_preview_after_order()
 
     def _is_custom_order(self): return [x.get("index") for x in self.items] != [x.get("index") for x in self.original_items]
 
@@ -559,33 +595,56 @@ class MainWindow(QMainWindow):
         for row, item in enumerate(self.items):
             self.table.insertRow(row); no = QTableWidgetItem(str(row + 1)); no.setData(Qt.ItemDataRole.UserRole, int(item.get("index", row))); no.setFlags(no.flags() | Qt.ItemFlag.ItemIsUserCheckable); no.setCheckState(Qt.CheckState.Checked if item.get("enabled", True) else Qt.CheckState.Unchecked); self.table.setItem(row, 0, no)
             name = QTableWidgetItem(str(item.get("name", ""))); name.setToolTip(str(item.get("name", ""))); self.table.setItem(row, 1, name); path = QTableWidgetItem(str(item.get("path", ""))); path.setToolTip(str(item.get("path", ""))); self.table.setItem(row, 2, path); self.table.setItem(row, 3, QTableWidgetItem(str(item.get("sizeText", ""))))
+        selection = self.table.selectionModel()
+        current_row = next((row for row, item in enumerate(self.items) if int(item.get("index", -1)) in selected_indices), -1)
+        if current_row >= 0:
+            self.table.setCurrentCell(current_row, 0)
         for row, item in enumerate(self.items):
-            if int(item.get("index", -1)) in selected_indices: self.table.selectRow(row)
+            if int(item.get("index", -1)) in selected_indices:
+                index = self.table.model().index(row, 0)
+                selection.select(index, QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows)
         self.table.blockSignals(False)
 
     def item_changed(self, item):
         if item.column() == 0: self.sync_items_from_table()
 
     def selection_changed(self):
-        row = self.table.currentRow(); self._set_preview_buttons(row >= 0); self.preview_selected(row)
+        rows = self._selected_rows(); self._set_preview_buttons(bool(rows)); self.preview_selected(self.table.currentRow())
 
     def move_selected(self, delta):
-        rows = sorted({i.row() for i in self.table.selectedItems()});
+        rows = self._selected_rows()
         if not rows: return
-        row = rows[0]; target = 0 if delta < -1 else len(self.items) - 1 if delta > 1 else row + delta
-        if target < 0 or target >= len(self.items) or target == row: return
-        selected = {int(self.items[i].get("index", -1)) for i in rows}; item = self.items.pop(row); self.items.insert(target, item); self.populate_table(selected); self.order_changed()
+        selected = {int(self.items[i].get("index", -1)) for i in rows}
+        if delta < -1:
+            if rows[0] == 0: return
+            moving = [self.items[i] for i in rows]
+            self.items = [item for i, item in enumerate(self.items) if i not in rows]
+            self.items[0:0] = moving
+        elif delta > 1:
+            if rows[-1] == len(self.items) - 1: return
+            moving = [self.items[i] for i in rows]
+            self.items = [item for i, item in enumerate(self.items) if i not in rows]
+            self.items.extend(moving)
+        elif delta < 0:
+            for row in rows:
+                if row > 0 and row - 1 not in rows:
+                    self.items[row - 1], self.items[row] = self.items[row], self.items[row - 1]
+        else:
+            for row in reversed(rows):
+                if row < len(self.items) - 1 and row + 1 not in rows:
+                    self.items[row], self.items[row + 1] = self.items[row + 1], self.items[row]
+        self.populate_table(selected); self.order_changed()
 
     def reverse(self):
         selected = {int(self.items[i].get("index", -1)) for i in range(len(self.items)) if self.table.item(i, 0) and self.table.item(i, 0).isSelected()}; self.items.reverse(); self.populate_table(selected); self.order_changed()
 
     def restore_items(self):
-        self.items = copy.deepcopy(self.original_items); self.populate_table(); self.order_changed(); self._append_log(self.tr("restore"))
+        self.items = copy.deepcopy(self.original_items); self.populate_table(); self.order_changed(); self._append_event("restore")
 
     def remove_selected(self):
         selected = {i.row() for i in self.table.selectedItems()}; self.items = [item for i, item in enumerate(self.items) if i not in selected]; self.populate_table(); self.order_changed()
 
-    def clear_list(self): self.items = []; self.original_items = []; self.populate_table(); self._clear_preview(); self.list_title.setText(self.tr("list"))
+    def clear_list(self): self.items = []; self.original_items = []; self.populate_table(); self._clear_preview(); self.list_card.setTitle(self.tr("list"))
 
     def _selected_rows(self): return sorted({i.row() for i in self.table.selectedItems() if i.row() >= 0})
 
@@ -629,13 +688,27 @@ class MainWindow(QMainWindow):
             if widget: widget.deleteLater()
         self.preview_message = QLabel(self.tr("no_preview")); self.preview_message.setAlignment(Qt.AlignmentFlag.AlignCenter); self.preview_message.setWordWrap(True); self.preview_grid.addWidget(self.preview_message, 0, 0); self.details.clear(); self._preview_cells = {}; self._preview_files = {}; self._preview_queue = []; self._pending_preview_rows = None
 
+    def _stop_preview_jobs(self):
+        if self._active() and self.job_kind == "thumb":
+            self.client.terminate()
+        self._thumb_sequence += 1
+        self._thumb_request = None
+        self._preview_queue = []
+        for path in list(self._preview_files.values()):
+            try: Path(path).unlink(missing_ok=True)
+            except OSError: pass
+        self._preview_files = {}
+
     def toggle_preview(self, enabled):
-        self.preview_enabled = bool(enabled); self.settings.setValue("preview", self.preview_enabled); self._update_preview_after_order()
+        self.preview_enabled = bool(enabled); self.settings.setValue("preview", self.preview_enabled)
+        if not self.preview_enabled: self._stop_preview_jobs()
+        self._update_preview_after_order()
 
     def _update_preview_after_order(self):
         rows = self._selected_rows(); self.start_preview(rows)
 
     def start_preview(self, rows):
+        self._stop_preview_jobs()
         self._clear_preview(); self.update_details()
         if not rows: return
         if not self.preview_enabled:
@@ -661,11 +734,12 @@ class MainWindow(QMainWindow):
         except (OSError, RuntimeError) as exc: self._status(self._launch_error(exc), "#dc2626"); self._start_next_thumbnail()
 
     def preview_selected(self, row):
-        if row < 0 or row >= len(self.items): return
-        self._set_preview_buttons(True); self._pending_preview_rows = [row]
-        if self._active() and self.job_kind == "thumb": self.client.terminate()
+        rows = self._selected_rows()
+        if not rows and 0 <= row < len(self.items): rows = [row]
+        self._set_preview_buttons(bool(rows)); self._pending_preview_rows = list(rows)
+        if self._active() and self.job_kind == "thumb": self._stop_preview_jobs()
         elif self._active(): return
-        self.start_preview([row])
+        self.start_preview(rows)
 
     def update_details(self):
         row = self.table.currentRow(); selected = self._selected_rows()
@@ -679,13 +753,20 @@ class MainWindow(QMainWindow):
     def page_mode_changed(self):
         paper = self.page_mode.currentData() == "paper"; self.paper_label.setVisible(paper); self.paper.setVisible(paper)
 
+    def compression_mode_changed(self):
+        mode = str(self.compression_mode.currentData() or "target-mb")
+        self.preset.setEnabled(mode == "preset")
+        self.target.setEnabled(mode != "lossless")
+        self.edge.setEnabled(mode != "lossless")
+        self.quality.setEnabled(mode != "lossless")
+
     def quality_grade(self, q):
         return self.tr("quality_poor" if q < 40 else "quality_fair" if q < 55 else "quality_medium" if q < 70 else "quality_good" if q < 83 else "quality_fine" if q < 93 else "quality_best")
 
     def update_quality(self): self.quality_info.setText(f"{self.quality.value()} · {self.quality_grade(self.quality.value())}")
 
-    def apply_mobile_preset(self): self.target.setValue(10); self.edge.setValue(1200); self.quality.setValue(70); self.page_mode.setCurrentIndex(0); self._append_log(self.tr("mobile"))
-    def apply_compact_preset(self): self.target.setValue(5); self.edge.setValue(1000); self.quality.setValue(58); self.page_mode.setCurrentIndex(0); self._append_log(self.tr("compact"))
+    def apply_mobile_preset(self): self.target.setValue(10); self.edge.setValue(1200); self.quality.setValue(70); self.preset.setCurrentIndex(0); self.compression_mode.setCurrentIndex(1); self.page_mode.setCurrentIndex(0); self._append_event("mobile")
+    def apply_compact_preset(self): self.target.setValue(5); self.edge.setValue(1000); self.quality.setValue(58); self.preset.setCurrentIndex(3); self.compression_mode.setCurrentIndex(1); self.page_mode.setCurrentIndex(0); self._append_event("compact")
 
     def password_changed(self):
         if self.pdf_pass_confirm.text() and self.pdf_pass.text() != self.pdf_pass_confirm.text(): self._status(self.tr("password_mismatch"), "#dc2626")
@@ -700,23 +781,32 @@ class MainWindow(QMainWindow):
         dpi = QComboBox(); dpi.addItem(self.tr("auto_dpi"), "auto"); dpi.addItem(self.tr("fixed_dpi"), "fixed"); dpi.setCurrentIndex(0 if self._advanced.get("dpiSource") == "auto" else 1); form.addRow(self.tr("dpi_source"), dpi)
         fixed = QDoubleSpinBox(); fixed.setRange(36, 1200); fixed.setValue(float(self._advanced.get("fixedDpi", 150))); fixed.setSuffix(" dpi"); form.addRow(self.tr("fixed_dpi"), fixed)
         margin = QDoubleSpinBox(); margin.setRange(0, 50); margin.setValue(float(self._advanced.get("margin", 0))); margin.setSuffix(" mm"); form.addRow(self.tr("margin"), margin)
-        custom = QCheckBox(self.tr("allow_print")); custom.setChecked(self._advanced.get("customPermissions") is not None); form.addRow(self.tr("permission"), custom)
+        custom_permissions = self._advanced.get("customPermissions")
+        if custom_permissions is None:
+            custom_permissions = self._permission_flags()
+        custom = QCheckBox(self.tr("custom_permissions")); custom.setChecked(self._advanced.get("customPermissions") is not None); form.addRow(self.tr("permission"), custom)
         checks = []
         for key in ("allow_print", "allow_copy", "allow_modify", "allow_annotate"):
-            c = QCheckBox(self.tr(key)); c.setChecked(True); form.addRow("", c); checks.append(c)
+            c = QCheckBox(self.tr(key)); c.setChecked(bool(custom_permissions[len(checks)])); form.addRow("", c); checks.append(c)
+        def update_custom_state(enabled):
+            for check in checks: check.setEnabled(enabled)
+        custom.toggled.connect(update_custom_state)
+        update_custom_state(custom.isChecked())
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel); buttons.accepted.connect(dialog.accept); buttons.rejected.connect(dialog.reject); form.addRow(buttons)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._advanced.update(ownerPass=owner.text(), bookmarks=bookmarks.isChecked(), dpiSource=dpi.currentData(), fixedDpi=fixed.value(), margin=margin.value(), customPermissions=tuple(c.isChecked() for c in checks) if custom.isChecked() else None)
+            custom_value = tuple(c.isChecked() for c in checks) if custom.isChecked() else None
+            self._advanced.update(ownerPass=owner.text(), bookmarks=bookmarks.isChecked(), dpiSource=dpi.currentData(), fixedDpi=fixed.value(), margin=margin.value(), customPermissions=custom_value)
+            self.permission.setEnabled(custom_value is None)
 
     def on_event(self, event):
         if not isinstance(event, dict): return
         if self.active_task_id is not None and event.get("_task_id") != self.active_task_id: return
         kind = event.get("type")
         if kind == "list":
-            self.items = [dict(x, enabled=True, rotation=0, mirror=0) for x in event.get("items", [])]; self.original_items = copy.deepcopy(self.items); self.populate_table(); self.progress.setValue(0); self._status(self.tr("list_ok").format(len(self.items))); self._append_log(self.tr("list_ok").format(len(self.items))); self.update_details()
+            self.items = [dict(x, enabled=True, rotation=0, mirror=0) for x in event.get("items", [])]; self.original_items = copy.deepcopy(self.items); self.populate_table(); self.progress.setValue(0); self._status(self.tr("list_ok").format(len(self.items))); self._append_event("list_ok", len(self.items)); self.update_details()
         elif kind == "progress": self.progress.setValue(int(event.get("percent", 0))); self._status(self.event_text(event))
         elif kind == "log": self._append_log(self.event_text(event), event)
-        elif kind == "report": self._append_log(self.tr("log_report").format(event.get("path", ""))); self._status(self.tr("log_report").format(event.get("path", "")), "#d97706")
+        elif kind == "report": self._append_event("log_report", event.get("path", "")); self._status(self.tr("log_report").format(event.get("path", "")), "#d97706")
         elif kind == "thumb":
             req = self._thumb_request
             if not req or req[0] != self._thumb_sequence: return
@@ -727,14 +817,16 @@ class MainWindow(QMainWindow):
             if 0 <= row < len(self.items): self.items[row]["width"] = event.get("width", 0); self.items[row]["height"] = event.get("height", 0)
             self.update_details()
         elif kind == "result":
-            self.result_path = str(event.get("path", "")); self.progress.setValue(100); self.show_result_button.setEnabled(True); self.reveal_result_button.setEnabled(True); self._status(self.tr("done").format(event.get("pages", 0), event.get("sizeText", ""), event.get("elapsed", "")), "#15803d")
-            self._append_log(self.tr("done").format(event.get("pages", 0), event.get("sizeText", ""), event.get("elapsed", "")), None)
-        elif kind == "error": self._last_error = self.event_text(event); self._status(self._last_error, "#dc2626"); self._append_log(self._last_error)
+            self._build_succeeded = True; self.result_path = str(event.get("path", "")); self.progress.setValue(100); self.show_result_button.setEnabled(True); self.reveal_result_button.setEnabled(True); self._status(self.tr("done").format(event.get("pages", 0), event.get("sizeText", ""), event.get("elapsed", "")), "#15803d")
+            self._append_event("done", event.get("pages", 0), event.get("sizeText", ""), event.get("elapsed", ""))
+        elif kind == "error": self._last_error = self.event_text(event); self._status(self._last_error, "#dc2626"); self._append_log(self._last_error, event)
 
     def on_finished(self, code, task_id):
         if self.active_task_id != task_id: return
         self.active_task_id = None
         if self.job_kind == "thumb":
+            if not self.preview_enabled:
+                self._stop_preview_jobs()
             if self._preview_queue: self._start_next_thumbnail()
             elif self._pending_preview_rows: rows = self._pending_preview_rows; self._pending_preview_rows = None; self.start_preview(rows)
             return
@@ -746,8 +838,15 @@ class MainWindow(QMainWindow):
             if self._cancel_requested: self._status(self.tr("cancelled"), "#d97706")
             elif code != 0 and self._last_error: self._status(self._last_error, "#dc2626")
             elif code != 0: self._status(self.tr("failed").format(code), "#dc2626")
+            if self._queue_current is not None:
+                self._queue_current["status"] = "cancelled" if self._cancel_requested else ("done" if code == 0 and self._build_succeeded else "failed")
+                self._queue_current["detail"] = self.tr("queue_cancelled" if self._cancel_requested else ("queue_done" if code == 0 and self._build_succeeded else "queue_failed"))
+                self.refresh_queue_dialog()
             self.job_kind = ""
-            if self.queue_running: self.run_next_queue()
+            if self.queue_running and not self._cancel_requested: self.run_next_queue()
+            elif self.queue_running and not any(spec.get("status") == "waiting" for spec in self.queue_specs): self.queue_running = False
+            if not self._cancel_requested and self.preview_enabled and self._selected_rows():
+                QTimer.singleShot(0, lambda: self.start_preview(self._selected_rows()))
 
     def show_result(self):
         if self.result_path: QDesktopServices.openUrl(QUrl.fromLocalFile(self.result_path))
@@ -762,7 +861,7 @@ class MainWindow(QMainWindow):
     def add_to_queue(self):
         args = self.build_args()
         if not args: return
-        spec = {"args": args, "secrets": {"archivePass": self.archive_pass.text(), "pdfPass": self.pdf_pass.text(), "ownerPass": self._advanced.get("ownerPass", "")}, "out": self.output.text().strip()}; self.queue_specs.append(spec); self._status(self.tr("queue_added").format(spec["out"]), "#15803d"); self._append_log(self.tr("queue_added").format(spec["out"])); self.refresh_queue_dialog()
+        spec = {"args": args, "secrets": {"archivePass": self.archive_pass.text(), "pdfPass": self.pdf_pass.text(), "ownerPass": self._advanced.get("ownerPass", "")}, "out": self.output.text().strip(), "status": "waiting", "detail": ""}; self.queue_specs.append(spec); self._status(self.tr("queue_added").format(spec["out"]), "#15803d"); self._append_event("queue_added", spec["out"]); self.refresh_queue_dialog()
         if self.queue_running and not self._active(): self.run_next_queue()
 
     def show_queue(self):
@@ -774,7 +873,10 @@ class MainWindow(QMainWindow):
     def refresh_queue_dialog(self):
         if not getattr(self, "queue_list", None): return
         self.queue_list.clear()
-        for spec in self.queue_specs: self.queue_list.addItem(f"{self.tr('queue_waiting')} · {spec['out']}")
+        labels = {"waiting": "queue_waiting", "running": "queue_running", "done": "queue_done", "failed": "queue_failed", "cancelled": "queue_cancelled"}
+        for spec in self.queue_specs:
+            label = self.tr(labels.get(spec.get("status", "waiting"), "queue_waiting"))
+            self.queue_list.addItem(f"{label} · {spec['out']}")
 
     def start_queue(self):
         if not self.queue_specs: self._status(self.tr("queue_empty")); return
@@ -782,14 +884,16 @@ class MainWindow(QMainWindow):
 
     def run_next_queue(self):
         if self._active() or not self.queue_running: return
-        if not self.queue_specs: self.queue_running = False; self._status(self.tr("queue_done"), "#15803d"); return
-        self._queue_current = self.queue_specs.pop(0); self.refresh_queue_dialog(); self._start_build(self._queue_current["args"], self._queue_current["secrets"], queued=True)
+        waiting = next((spec for spec in self.queue_specs if spec.get("status") == "waiting"), None)
+        if waiting is None:
+            self.queue_running = False; self._status(self.tr("queue_done"), "#15803d"); self.refresh_queue_dialog(); return
+        self._queue_current = waiting; self._queue_current["status"] = "running"; self.refresh_queue_dialog(); self._start_build(self._queue_current["args"], self._queue_current["secrets"], queued=True)
 
     def remove_queue_item(self):
         row = self.queue_list.currentRow() if getattr(self, "queue_list", None) else -1
-        if row >= 0: self.queue_specs.pop(row); self.refresh_queue_dialog()
+        if row >= 0 and row < len(self.queue_specs) and self.queue_specs[row].get("status") != "running": self.queue_specs.pop(row); self.refresh_queue_dialog()
 
-    def clear_queue(self): self.queue_specs.clear(); self.refresh_queue_dialog()
+    def clear_queue(self): self.queue_specs = [spec for spec in self.queue_specs if spec.get("status") in {"waiting", "running"}]; self.refresh_queue_dialog()
 
     def about(self): QMessageBox.about(self, self.tr("about_title"), f"{self.tr('app_title')}\n\nv{VERSION}\n\n{self.tr('about_text')}\n\n{resolve_helper(None)}")
 

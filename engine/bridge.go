@@ -346,9 +346,9 @@ func runBuild(args []string) int {
 
 	reportPath := ""
 	if *elog != "" {
-		if err != nil || len(warnings) > 0 {
-			if e := writeErrorReport(*elog, o, warnings, repaired, err); e == nil {
-				reportPath = *elog
+		if (err != nil && !isCancellationError(err)) || len(warnings) > 0 {
+			if actual, e := writeErrorReportSafe(*elog, o, warnings, repaired, err); e == nil {
+				reportPath = actual
 			} else {
 				emit(map[string]any{"type": "log", "key": "msg.reportWriteFailed", "args": A(e)})
 			}

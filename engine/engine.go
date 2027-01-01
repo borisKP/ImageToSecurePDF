@@ -419,7 +419,8 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	repaired := 0
 	for i, r := range results {
 		if r.err != nil {
-			j.addWarning(M("engine.skipped", "Image {0} “{1}” skipped: {2}", A(i+1, entries[i].name, r.err)...))
+			j.addWarning(M("engine.skipped", "Image {0} “{1}” skipped: {2}",
+				A(i+1, entries[i].name, localizedErrorText(r.err, o.Lang))...))
 			continue
 		}
 		if r.page.repaired {

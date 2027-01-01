@@ -43,7 +43,7 @@ private let ZH: [String: String] = [
     "btnPrev": "← 上一张", "btnNext": "下一张 →", "btnCopyPath": "复制路径", "btnReveal": "在访达中显示",
     "pdfPassLabel": "打开密码", "pdfPassPlaceholder": "生成的 PDF 打开密码", "pdfPassConfirmLabel": "确认密码", "pdfPassConfirmPlaceholder": "再次输入打开密码", "pdfPassHint": "留空且权限完全允许时输出明文 PDF",
     "permissionLabel": "权限限制", "permissionReadOnly": "仅允许阅读（禁止打印、复制和编辑）", "permissionReadPrint": "允许阅读和打印", "permissionAll": "完全允许",
-    "presetMobile": "手机阅读尺寸", "presetCompact": "压缩尺寸",
+    "compressionMode": "压缩模式", "compressionTarget": "目标体积", "compressionPreset": "预设", "compressionLossless": "JPEG 直通", "presetScreen": "屏幕", "presetBalanced": "均衡", "presetPrint": "印刷", "presetSmall": "极限压缩", "presetMobile": "手机阅读尺寸", "presetCompact": "压缩尺寸",
     "securityTitle": "PDF 安全", "compressionTitle": "压缩策略", "outputTitle": "输出文件",
     "targetLabel": "目标体积", "mbLabel": "MB", "edgeLabel": "长边", "pxLabel": "px",
     "pageModeLabel": "页面", "pageModeImage": "原图比例", "pageModeFit": "按原图比例适配", "pageModePaper": "统一纸张",
@@ -78,7 +78,7 @@ private let ZH: [String: String] = [
     "logReady": "就绪。所有处理均在本机完成，不联网、不上传文件。",
     "logSelected": "已选择：", "logListOk": "清单读取成功：%d 张图片，来源类型 ",
     "logStart": "—— 开始生成：%d 张图片，目标 %d MB ——",
-    "logNoPass": "提示：未设置 PDF 密码，成品为明文文件",
+    "logNoPass": "提示：未设置 PDF 打开密码。若权限不是「完全允许」，仍会生成受保护的 PDF。",
     "logOver20": "提示：成品超过 20MB，可把「目标体积」调小或降低长边后再试。",
     "logStop": "已由用户停止生成。",
     "logAppearance": "外观已切换：",
@@ -152,7 +152,7 @@ private let ZH: [String: String] = [
     "engine.skipped": "第 {0} 张「{1}」已跳过：{2}",
 
     // --- Engine errors -----------------------------------------------------
-    "err.outRequired": "请指定输出文件路径",
+    "err.outRequired": "请指定输出文件路径", "err.outIsDir": "输出路径是文件夹，请选择一个 PDF 文件名",
     "err.orderInvalid": "自定义图片顺序无效：没有可用图片",
     "err.noImages": "没有找到可用图片（支持 JPG/PNG/GIF/BMP/TIFF/WebP）",
     "err.allFailed": "所有图片都无法处理，未生成 PDF（详见错误报告）",
@@ -177,7 +177,7 @@ private let ZH: [String: String] = [
     "err.webpBroken": "WebP 文件损坏或使用了不支持的编码方式（原始错误：{0}）",
     "err.pngBroken": "PNG 文件损坏（原始错误：{0}）",
     "err.unknownImage": "无法识别的图片格式，或文件已损坏（原始错误：{0}）",
-    "err.imageDims": "图片尺寸异常", "err.encode": "图片压缩失败",
+    "err.imageDims": "图片尺寸异常", "err.imageTooLarge": "图片超过安全限制，已跳过：{0}", "err.encode": "图片压缩失败", "err.encrypt": "无法创建 PDF 加密凭据：{0}",
     "err.cancelled": "任务已取消", "err.method": "目前仅支持 AES-256 加密",
     "msg.thumbRepaired": "提示：此图尾部数据不完整，已自动补齐后预览",
     "msg.reportWriteFailed": "无法写入错误报告：{0}",
@@ -217,7 +217,7 @@ private let EN: [String: String] = [
     "btnPrev": "← Prev", "btnNext": "Next →", "btnCopyPath": "Copy Path", "btnReveal": "Reveal",
     "pdfPassLabel": "Password", "pdfPassPlaceholder": "PDF password", "pdfPassConfirmLabel": "Confirm", "pdfPassConfirmPlaceholder": "Re-enter PDF password", "pdfPassHint": "Blank with all permissions = plain PDF",
     "permissionLabel": "Permissions", "permissionReadOnly": "Read only (no print, copy or edit)", "permissionReadPrint": "Read and print", "permissionAll": "Allow all",
-    "presetMobile": "Phone size", "presetCompact": "Compact size",
+    "compressionMode": "Compression mode", "compressionTarget": "Target size", "compressionPreset": "Preset", "compressionLossless": "JPEG direct", "presetScreen": "Screen", "presetBalanced": "Balanced", "presetPrint": "Print", "presetSmall": "Extreme", "presetMobile": "Phone size", "presetCompact": "Compact size",
     "securityTitle": "PDF Security", "compressionTitle": "Compression", "outputTitle": "Output File",
     "targetLabel": "Target", "mbLabel": "MB", "edgeLabel": "Edge", "pxLabel": "px",
     "pageModeLabel": "Page", "pageModeImage": "Original ratio", "pageModeFit": "Fit original ratio", "pageModePaper": "Fixed paper",
@@ -252,7 +252,7 @@ private let EN: [String: String] = [
     "logReady": "Ready. Everything runs locally; no network, no uploads.",
     "logSelected": "Selected: ", "logListOk": "List loaded: %d images, source type ",
     "logStart": "— Generating: %d images, target %d MB —",
-    "logNoPass": "Note: no PDF password set, output is not encrypted",
+    "logNoPass": "No PDF open password was set. Restricted permissions still create a protected PDF.",
     "logOver20": "Note: output exceeds 20MB; lower the target size or long edge.",
     "logStop": "Generation stopped by user.",
     "logAppearance": "Appearance changed: ",
@@ -326,7 +326,7 @@ private let EN: [String: String] = [
     "engine.skipped": "Image {0} “{1}” skipped: {2}",
 
     // --- Engine errors -----------------------------------------------------
-    "err.outRequired": "Specify an output file path",
+    "err.outRequired": "Specify an output file path", "err.outIsDir": "The output path is a folder; choose a PDF file name",
     "err.orderInvalid": "Custom image order is invalid: no usable images",
     "err.noImages": "No supported images found (JPG/PNG/GIF/BMP/TIFF/WebP)",
     "err.allFailed": "Every image failed; no PDF was produced (see the error report)",
@@ -351,7 +351,7 @@ private let EN: [String: String] = [
     "err.webpBroken": "Corrupt WebP or an unsupported encoding (original error: {0})",
     "err.pngBroken": "Corrupt PNG (original error: {0})",
     "err.unknownImage": "Unrecognised image format, or the file is corrupt (original error: {0})",
-    "err.imageDims": "Invalid image dimensions", "err.encode": "Image encoding failed",
+    "err.imageDims": "Invalid image dimensions", "err.imageTooLarge": "Image exceeds the safety limit and was skipped: {0}", "err.encode": "Image encoding failed", "err.encrypt": "Could not create PDF encryption credentials: {0}",
     "err.cancelled": "Job cancelled", "err.method": "Only AES-256 encryption is supported",
     "msg.thumbRepaired": "Note: this image had truncated trailing data; repaired for preview",
     "msg.reportWriteFailed": "Could not write the error report: {0}",
@@ -825,6 +825,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private let permissionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let btnMobilePreset = AppController.button("")
     private let btnCompactPreset = AppController.button("")
+    private let compressionModeLabel = AppController.label("", size: 12)
+    private let presetLabel = AppController.label("", size: 12)
+    private let compressionModePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let presetPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let pdfPassHint = AppController.label("", size: 11, color: .secondaryLabelColor)
     private let targetLabel = AppController.label("", size: 12)
     private let targetField = AppController.input("")
@@ -872,6 +876,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private var isBuilding = false
     private var activeBuildOut: String?
     private var gotTerminalEvent = false
+    private var cancelRequested = false
     private var previewEnabled = true
     private var previewMenuItem: NSMenuItem?
     private var largePreviewPending = false
@@ -882,6 +887,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private var appearanceMode = 0   // 0 system, 1 light, 2 dark
     private var logHeight: CGFloat = 96
     private var writeReport = true
+    private var compressionMode = "target-mb"
+    private var compressionPreset = "balanced"
     private var aboutWindow: NSWindow?
     private var queueWindow: QueueWindowController?
 
@@ -1109,6 +1116,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         permissionPopup.removeAllItems()
         permissionPopup.addItems(withTitles: [L("permissionReadOnly"), L("permissionReadPrint"), L("permissionAll")])
         permissionPopup.selectItem(at: min(permissionIndex, permissionPopup.numberOfItems - 1))
+        let compressionIndex = max(0, compressionModePopup.indexOfSelectedItem)
+        compressionModePopup.removeAllItems()
+        compressionModePopup.addItems(withTitles: [L("compressionTarget"), L("compressionPreset"), L("compressionLossless")])
+        compressionModePopup.selectItem(at: min(compressionIndex, compressionModePopup.numberOfItems - 1))
+        let presetIndex = max(0, presetPopup.indexOfSelectedItem)
+        presetPopup.removeAllItems()
+        presetPopup.addItems(withTitles: [L("presetScreen"), L("presetBalanced"), L("presetPrint"), L("presetSmall")])
+        presetPopup.selectItem(at: min(presetIndex, presetPopup.numberOfItems - 1))
+        compressionMode = ["target-mb", "preset", "lossless"][max(0, min(2, compressionModePopup.indexOfSelectedItem))]
+        compressionPreset = ["screen", "balanced", "print", "small"][max(0, min(3, presetPopup.indexOfSelectedItem))]
+        compressionModeChanged(compressionModePopup)
         updatePassHint()
         updateListHeader()
         refreshPreviewOffText()
@@ -1531,11 +1549,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     // MARK: - UI construction
 
     private func buildUI() {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 820),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         window.title = L("aboutAppName")
-        window.minSize = NSSize(width: 1120, height: 780)
+        window.minSize = NSSize(width: 1180, height: 800)
         window.center()
         root = RootView(frame: window.contentLayoutRect)
         root.controller = self
@@ -1552,7 +1570,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             btnPrev, btnNext, btnCopyPath, btnReveal, btnRotateLeft, btnRotateRight, btnMirrorH, btnMirrorV,
             securityTitle, compressionTitle, outputTitle, pdfPassLabel, pdfPass, pdfPassPlain, showPdfPass,
             pdfPassConfirmLabel, pdfPassConfirm, permissionLabel, permissionPopup,
-            btnMobilePreset, btnCompactPreset, pdfPassHint,
+            btnMobilePreset, btnCompactPreset, compressionModeLabel, presetLabel, compressionModePopup, presetPopup, pdfPassHint,
             targetLabel, targetField, mbLabel, edgeLabel, edgeField, pxLabel,
             qualityLabel, qualitySlider, qualityInfo, pageModeLabel, pageModePopup, paperLabel, paperPopup,
             outLabel, outField, btnChooseOut,
@@ -1569,6 +1587,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         bind(securityTitle, "securityTitle"); bind(compressionTitle, "compressionTitle"); bind(outputTitle, "outputTitle")
         bind(pdfPassLabel, "pdfPassLabel"); bind(pdfPassConfirmLabel, "pdfPassConfirmLabel")
         bind(permissionLabel, "permissionLabel"); bind(pdfPassHint, "pdfPassHint")
+        bind(compressionModeLabel, "compressionMode"); bind(presetLabel, "compressionPreset")
         bind(targetLabel, "targetLabel"); bind(mbLabel, "mbLabel")
         bind(edgeLabel, "edgeLabel"); bind(pxLabel, "pxLabel")
         bind(qualityLabel, "qualityLabel"); bind(outLabel, "outLabel")
@@ -1710,6 +1729,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         permissionPopup.addItems(withTitles: [L("permissionReadOnly"), L("permissionReadPrint"), L("permissionAll")])
         permissionPopup.selectItem(at: 0)
         permissionPopup.font = .systemFont(ofSize: 11)
+
+        compressionModePopup.addItems(withTitles: [L("compressionTarget"), L("compressionPreset"), L("compressionLossless")])
+        compressionModePopup.selectItem(at: 0)
+        compressionModePopup.target = self; compressionModePopup.action = #selector(compressionModeChanged(_:))
+        presetPopup.addItems(withTitles: [L("presetScreen"), L("presetBalanced"), L("presetPrint"), L("presetSmall")])
+        presetPopup.selectItem(at: 1)
+        presetPopup.target = self; presetPopup.action = #selector(compressionPresetChanged(_:))
+        compressionModePopup.font = .systemFont(ofSize: 11); presetPopup.font = .systemFont(ofSize: 11)
 
         previewToggle.target = self; previewToggle.action = #selector(togglePreviewButton(_:))
         previewToggle.font = .systemFont(ofSize: 11)
@@ -2013,7 +2040,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         let rx = rightX + inner
         let rw = rightW - inner * 2
         let securityH: CGFloat = 180
-        let compressionH: CGFloat = 215
+        let compressionH: CGFloat = 250
         let cardGap: CGFloat = 10
         let outputY = mainY
         let outputH = max(140, mainH - securityH - compressionH - cardGap * 2)
@@ -2038,22 +2065,26 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         put(compressionIcon, rx, compressionY + compressionH - 31, 20, 20)
         put(compressionTitle, rx + 27, compressionY + compressionH - 29, rw - 27, 20)
         let presetW = max(86, (rw - 6) / 2)
-        put(btnMobilePreset, rx, compressionY + compressionH - 59, presetW, 23)
-        put(btnCompactPreset, rx + presetW + 6, compressionY + compressionH - 59, presetW, 23)
-        put(targetLabel, rx, compressionY + compressionH - 91, 52, 18)
-        put(targetField, rx + 56, compressionY + compressionH - 96, 58, 23)
-        put(mbLabel, rx + 118, compressionY + compressionH - 91, 30, 18)
-        put(edgeLabel, rx + 150, compressionY + compressionH - 91, 42, 18)
-        put(edgeField, rx + 196, compressionY + compressionH - 96, 68, 23)
-        put(pxLabel, rx + 270, compressionY + compressionH - 91, 26, 18)
-        put(qualityLabel, rx, compressionY + compressionH - 123, 52, 18)
+        put(compressionModeLabel, rx, compressionY + compressionH - 51, 52, 18)
+        put(compressionModePopup, rx + 56, compressionY + compressionH - 56, rw - 56, 23)
+        put(presetLabel, rx, compressionY + compressionH - 78, 52, 18)
+        put(presetPopup, rx + 56, compressionY + compressionH - 83, rw - 56, 23)
+        put(btnMobilePreset, rx, compressionY + compressionH - 108, presetW, 23)
+        put(btnCompactPreset, rx + presetW + 6, compressionY + compressionH - 108, presetW, 23)
+        put(targetLabel, rx, compressionY + compressionH - 137, 52, 18)
+        put(targetField, rx + 56, compressionY + compressionH - 142, 58, 23)
+        put(mbLabel, rx + 118, compressionY + compressionH - 137, 30, 18)
+        put(edgeLabel, rx + 150, compressionY + compressionH - 137, 42, 18)
+        put(edgeField, rx + 196, compressionY + compressionH - 142, 68, 23)
+        put(pxLabel, rx + 270, compressionY + compressionH - 137, 26, 18)
+        put(qualityLabel, rx, compressionY + compressionH - 166, 52, 18)
         let qualityInfoW: CGFloat = currentLang == .en ? 88 : 62
-        put(qualitySlider, rx + 58, compressionY + compressionH - 128, max(80, rw - 58 - qualityInfoW - 8), 22)
-        put(qualityInfo, rx + rw - qualityInfoW, compressionY + compressionH - 123, qualityInfoW, 18)
-        put(pageModeLabel, rx, compressionY + compressionH - 155, 52, 18)
-        put(pageModePopup, rx + 56, compressionY + compressionH - 160, rw - 56, 23)
-        put(paperLabel, rx, compressionY + compressionH - 187, 42, 18)
-        put(paperPopup, rx + 46, compressionY + compressionH - 192, rw - 46, 23)
+        put(qualitySlider, rx + 58, compressionY + compressionH - 171, max(80, rw - 58 - qualityInfoW - 8), 22)
+        put(qualityInfo, rx + rw - qualityInfoW, compressionY + compressionH - 166, qualityInfoW, 18)
+        put(pageModeLabel, rx, compressionY + compressionH - 195, 52, 18)
+        put(pageModePopup, rx + 56, compressionY + compressionH - 200, rw - 56, 23)
+        put(paperLabel, rx, compressionY + compressionH - 224, 42, 18)
+        put(paperPopup, rx + 46, compressionY + compressionH - 229, rw - 46, 23)
 
         put(outputIcon, rx, outputY + outputH - 31, 20, 20)
         put(outputTitle, rx + 27, outputY + outputH - 29, rw - 27, 20)
@@ -2206,6 +2237,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     }
 
     @objc private func applyMobilePreset() {
+        compressionMode = "preset"; compressionPreset = "screen"; compressionModePopup.selectItem(at: 1); presetPopup.selectItem(at: 0); compressionModeChanged(compressionModePopup)
         targetField.stringValue = "10"
         edgeField.stringValue = "1200"
         qualitySlider.doubleValue = 70
@@ -2216,6 +2248,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     }
 
     @objc private func applyCompactPreset() {
+        compressionMode = "preset"; compressionPreset = "small"; compressionModePopup.selectItem(at: 1); presetPopup.selectItem(at: 3); compressionModeChanged(compressionModePopup)
         targetField.stringValue = "5"
         edgeField.stringValue = "1000"
         qualitySlider.doubleValue = 58
@@ -2223,6 +2256,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         pageModeChanged(pageModePopup)
         updateQualityInfo()
         log { L("logPresetCompact") }
+    }
+
+    @objc private func compressionModeChanged(_ sender: NSPopUpButton) {
+        let values = ["target-mb", "preset", "lossless"]
+        compressionMode = values[max(0, min(values.count - 1, sender.indexOfSelectedItem))]
+        presetPopup.isEnabled = compressionMode == "preset"
+        targetField.isEnabled = compressionMode != "lossless"
+        edgeField.isEnabled = compressionMode != "lossless"
+        qualitySlider.isEnabled = compressionMode != "lossless"
+    }
+
+    @objc private func compressionPresetChanged(_ sender: NSPopUpButton) {
+        let values = ["screen", "balanced", "print", "small"]
+        compressionPreset = values[max(0, min(values.count - 1, sender.indexOfSelectedItem))]
     }
 
     @objc private func loadList() {
@@ -2619,13 +2666,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         previewOffLabel.isHidden = previewEnabled
     }
 
+    private func clearPreviewTempFiles() {
+        thumbProc?.terminate()
+        multiThumbProcs.forEach { $0.terminate() }
+        multiThumbProcs.removeAll()
+        guard let files = try? FileManager.default.contentsOfDirectory(atPath: tempDir.path) else { return }
+        for file in files where file.hasPrefix("preview_") {
+            try? FileManager.default.removeItem(atPath: tempDir.appendingPathComponent(file).path)
+        }
+    }
+
     private func setPreviewEnabled(_ on: Bool, persist: Bool) {
         previewEnabled = on
         previewToggle.state = on ? .on : .off
         syncPreviewMenu()
         applyPreviewVisibility()
         if persist { UserDefaults.standard.set(on, forKey: previewDefaultsKey) }
-        thumbProc?.terminate()
+        clearPreviewTempFiles()
         thumbToken += 1
         imageView.clearImages()
         layoutAll(root.bounds)
@@ -2708,7 +2765,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         let item = items[r]
         thumbToken += 1
         let token = thumbToken
-        thumbProc?.terminate()
+        clearPreviewTempFiles()
         if currentPreviewRows != [r] {
             imageView.clearImages()
         }
@@ -2745,9 +2802,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
 
     private func previewMultiple(rows: [Int], force: Bool) {
         largePreviewPending = false
-        thumbProc?.terminate()
-        multiThumbProcs.forEach { $0.terminate() }
-        multiThumbProcs.removeAll()
+        clearPreviewTempFiles()
         thumbToken += 1
         let token = thumbToken
         let shown = Array(rows.prefix(9))
@@ -2863,6 +2918,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         }
         let out = outField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !out.isEmpty else { return reject("errNoOut") }
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: out, isDirectory: &isDirectory), isDirectory.boolValue {
+            return reject("err.outIsDir")
+        }
         let targetMB = Int(targetField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 0
         let edge = Int(edgeField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 0
         let quality = Int(qualitySlider.doubleValue.rounded())
@@ -2886,11 +2945,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
                     "--target-mb", String(targetMB),
                     "--max-edge", String(edge),
                     "--quality", String(quality),
+                    "--compression-mode", compressionMode,
                     "--page", pageMode, "--paper", paper,
                     "--lang", currentLang.rawValue,
                     "--order", order,
                     "--rotations", rotations.joined(separator: ","),
                     "--mirrors", mirrors.joined(separator: ",")]
+        if compressionMode == "preset" { args += ["--preset", compressionPreset] }
         let permission = permissionPopup.indexOfSelectedItem
         let allowPrint = permission >= 1
         let allowCopy = permission >= 2
@@ -2923,6 +2984,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         let targetMB = Int(targetField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 20
 
         isBuilding = true
+        cancelRequested = false
         activeBuildOut = spec.out
         gotTerminalEvent = false
         progress.doubleValue = 0
@@ -2949,7 +3011,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
                                               self.btnStart.title = L("btnStart")
                                               self.btnStart.isEnabled = true
                                               self.btnStop.isEnabled = false
-                                              if !self.gotTerminalEvent && code != 0 {
+                                              if !self.gotTerminalEvent && self.cancelRequested {
+                                                  self.setStatus({ L("statusStopped") }, color: .systemOrange)
+                                              } else if !self.gotTerminalEvent && code != 0 {
                                                   self.setStatus({ String(format: L("statusInterrupted"), Int(code)) }, color: .systemRed)
                                               }
                                           }
@@ -3010,6 +3074,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             if selfTest { selfTestFinish(true, "\(pages) pages / \(sizeText) / \(elapsed)") }
         case "error":
             gotTerminalEvent = true
+            if cancelRequested && (obj["key"] as? String) == "err.cancelled" {
+                setStatus({ L("statusStopped") }, color: .systemOrange)
+                log({ L("logStop") }, color: .systemOrange)
+                return
+            }
             let m = eventText(obj, fallbackKey: "errBuildFailed")
             statusFromEvent(obj, fallbackKey: "errBuildFailed")
             logEvent(obj, prefix: "✗ ", color: .systemRed)
@@ -3019,6 +3088,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     }
 
     @objc private func stopBuild() {
+        cancelRequested = true
         Bridge.shared.cancel(buildProc)
         log { L("logStop") }
         setStatus { L("statusStopped") }
@@ -3291,9 +3361,10 @@ final class QueueWindowController: NSObject, NSTableViewDataSource, NSTableViewD
             if jobs[i].status == "running" {
                 Bridge.shared.cancel(jobs[i].proc)
                 jobs[i].status = "stopped"
-                jobs[i].detail = ""
+                jobs[i].detail = L("queueStopped")
             } else if jobs[i].status == "waiting" {
                 jobs[i].status = "stopped"
+                jobs[i].detail = L("queueStopped")
             }
         }
         table.reloadData()
@@ -3368,8 +3439,12 @@ final class QueueWindowController: NSObject, NSTableViewDataSource, NSTableViewD
             jobs[i].percent = 100
             jobs[i].detail = "\(obj["pages"] as? Int ?? 0) pages"
         case "error":
-            jobs[i].status = "failed"
-            jobs[i].detail = obj["message"] as? String ?? ""
+            if (obj["key"] as? String) == "err.cancelled", jobs[i].status == "stopped" {
+                jobs[i].detail = L("queueStopped")
+            } else {
+                jobs[i].status = "failed"
+                jobs[i].detail = eventText(obj, fallbackKey: "queueFailed")
+            }
         default:
             return
         }
