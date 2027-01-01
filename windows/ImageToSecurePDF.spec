@@ -11,7 +11,7 @@ a = Analysis(
     [str(root / "run_desktop.py")],
     pathex=[str(root), str(root / "windows")],
     binaries=binaries,
-    datas=[],
+    datas=[(str(root / "shared" / "messages.json"), "shared")],
     hiddenimports=[],
     hookspath=[], runtime_hooks=[], excludes=[], noarchive=False,
 )

@@ -1,6 +1,6 @@
-# ImageToSecurePDF 1.0.0 状态
+# ImageToSecurePDF 1.0.1 状态
 
-这是 1.0.0 稳定版的公开状态页。版本号唯一来源是根目录 `VERSION`。
+这是 1.0.1 稳定版的公开状态页。版本号唯一来源是根目录 `VERSION`。
 
 ## 已完成
 
@@ -29,7 +29,7 @@
 
 ## 已知边界
 
-- Windows 和 Linux 1.0.0 提供完整单任务转换流程，macOS 还提供任务队列和并行任务入口
+- Windows 和 Linux 1.0.1 提供完整单任务转换流程，macOS 还提供任务队列和并行任务入口
 - Windows EXE 需要在 Windows runner 或 Windows 主机上构建
 - Linux 图形界面依赖系统可用的 PySide6 运行环境
 - 分卷 RAR 是否可完整读取取决于归档格式和测试文件
@@ -39,7 +39,7 @@
 ```bash
 cd engine && go test ./...
 cd ..
-python3 -m compileall -q windows run_desktop.py
+PYTHONPYCACHEPREFIX=/tmp/imagetosecurepdf-pycache python3 -m compileall -q windows run_desktop.py
 bash -n scripts/package-linux.sh
 ```
 

@@ -50,7 +50,7 @@ class EngineClient:
     def is_running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
-    def run(self, args: list[str]) -> None:
+    def run(self, args: list[str], initial_input: dict | None = None) -> None:
         with self._lock:
             if self.is_running():
                 raise RuntimeError("已有任务在运行")
@@ -66,6 +66,9 @@ class EngineClient:
                 text=True, encoding="utf-8", errors="replace", bufsize=1,
                 creationflags=flags,
             )
+            if initial_input is not None and self.proc.stdin is not None:
+                self.proc.stdin.write(json.dumps(initial_input, ensure_ascii=False) + "\n")
+                self.proc.stdin.flush()
             self._thread = threading.Thread(target=self._read, daemon=True)
             self._thread.start()
 

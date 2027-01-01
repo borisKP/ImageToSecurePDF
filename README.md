@@ -9,7 +9,9 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 项目合并了 [`ImageToPDF_Studio`](https://github.com/borisKP/ImageToPDF_Studio) 与 [`image-to-encrypted-pdf`](https://github.com/borisKP/image-to-encrypted-pdf) 的核心能力。转换逻辑由一份共享 Go 引擎负责，桌面界面按平台使用原生入口。
 
-> 当前稳定版本为 **1.0.0**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
+> 当前稳定版本为 **1.0.1**。软件默认按原图像素长宽比生成页面，不强制套用 A4。
+
+> 1.0.1 修复了 1.0.0 的 PDF 字符串加密和文档信息引用问题。使用 1.0.0 生成过包含敏感标题或书签的 PDF 时，建议用 1.0.1 重新生成。
 
 ## 界面预览
 
@@ -21,7 +23,7 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 ![ImageToSecurePDF macOS English interface](docs/screenshots/macos-en.png)
 
-截图使用 1.0.0 AppKit 界面和本地生成的合成测试图片制作，不包含真实用户资料。真实转换过程中，预览区域会显示用户选择的图片。
+截图使用当前 AppKit 界面和本地生成的合成测试图片制作，不包含真实用户资料。真实转换过程中，预览区域会显示用户选择的图片。
 
 ## 主要功能
 
@@ -29,7 +31,7 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 - 直接选择单张图片、图片文件夹或压缩包
 - 支持 ZIP、AES ZIP、7z、RAR 和 RAR5
-- 加密压缩包密码只在当前进程内使用，不保存到磁盘
+- 加密压缩包密码和 PDF 密码通过子进程标准输入传递，不进入命令行参数，不保存到磁盘
 - 读取清单后显示文件名、包内路径、磁盘路径和原图信息
 - 支持勾选多张图片
 - 支持拖拽调整顺序
@@ -41,7 +43,7 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 单张图片预览
 - 多选图片预览
 - 预览开关可关闭，关闭后不解码图片，也不生成临时预览文件
-- 左转 90°、右转 90°、水平镜像和垂直镜像
+- macOS 预览区提供左转 90°、右转 90°、水平镜像和垂直镜像，Windows/Linux 也可通过共享引擎参数执行相同变换
 - 自动修正 EXIF 方向
 - 预览失败时保留路径信息，便于定位问题文件
 - 支持复制路径和在 Finder 中显示
@@ -57,14 +59,14 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 - 原图模式使用原始像素长宽比，DPI 只用于物理尺寸缩放
 - 可选按原图比例适配
 - 可主动切换到统一纸张模式，再选择 A4、A5、Letter 或 Legal
-- 支持屏幕、均衡、印刷、极限压缩和无损模式
+- 支持屏幕、均衡、印刷、极限压缩和 JPEG 直通模式。JPEG 直通只在不需要缩放、旋转或重新编码且满足限制时保留原 JPEG，PNG 等格式仍会按 JPEG 输出
 - 处理过程中会按目标体积自动再压缩，尽量保留可用画质
 
 ### PDF 安全
 
 - AES-256 PDF 打开密码
 - 密码确认，避免输入错误
-- 所有者密码
+- 所有者密码。打开密码留空时，只要设置了所有者密码或权限限制仍会生成受保护的 PDF
 - 打印、复制、编辑和注释权限控制
 - PDF 元数据和文件名书签支持 Unicode
 - 密码不会写入日志或错误报告
@@ -104,9 +106,9 @@ ImageToSecurePDF 是一个离线运行的图片合集转加密 PDF 工具。它�
 
 macOS 构建会生成以下三种包：
 
-- `ImageToSecurePDF-1.0.0-macOS-arm64.dmg`
-- `ImageToSecurePDF-1.0.0-macOS-x86_64.dmg`
-- `ImageToSecurePDF-1.0.0-macOS-universal.dmg`
+- `ImageToSecurePDF-1.0.1-macOS-arm64.dmg`
+- `ImageToSecurePDF-1.0.1-macOS-x86_64.dmg`
+- `ImageToSecurePDF-1.0.1-macOS-universal.dmg`
 
 Apple Silicon Mac 推荐 Universal 或 arm64。Intel Mac 使用 x86_64 或 Universal。
 
@@ -135,7 +137,7 @@ export PATH=/tmp/gotoolchain/bin:$PATH
 MACOS_ARCH=universal ./macos/build_dmg.sh
 ```
 
-支持的 `MACOS_ARCH` 值为 `arm64`、`x86_64` 和 `universal`。构建脚本会同步根目录 `VERSION`，复制应用图标和本地化 Finder 名称，并对 DMG 内的 App 做严格签名校验。
+支持的 `MACOS_ARCH` 值为 `arm64`、`x86_64` 和 `universal`。构建脚本会同步根目录 `VERSION`，复制应用图标和本地化 Finder 名称，并对 DMG 内的 App 做严格签名校验。公开构建使用 ad-hoc 签名，不包含 Developer ID 公证。首次打开时如果 Gatekeeper 拦截，请在 Finder 中对 App 使用“打开”，或在确认来源可信后执行 `xattr -dr com.apple.quarantine "/Applications/图片合集转加密 PDF.app"`。
 
 ### 构建 Windows EXE
 
@@ -175,10 +177,9 @@ python3 run_desktop.py
 cd engine
 go build -trimpath -ldflags="-s -w" -o ../imgtopdf-helper .
 
-./imgtopdf-helper build \
+printf '%s\n' '{"archivePass":"压缩包密码","pdfPass":"PDF打开密码","ownerPass":""}' | ./imgtopdf-helper build \
   --src ./photos.zip \
-  --archive-pass '压缩包密码' \
-  --pdf-pass 'PDF打开密码' \
+  --secrets-stdin \
   --out ./photos.pdf \
   --target-mb 20 \
   --max-edge 1600 \
@@ -213,7 +214,7 @@ docs/                   方案、决策、审查和回归记录
 
 - 默认不联网
 - 不包含遥测、广告或统计服务
-- 压缩包密码和 PDF 密码只存在于当前进程内
+- 压缩包密码和 PDF 密码通过标准输入传递，只存在于当前进程内
 - 日志和错误报告会主动排除密码内容
 - 输出失败时使用临时文件，完成后再原子替换目标文件
 - 生成失败不会覆盖已有的有效 PDF
@@ -224,8 +225,10 @@ docs/                   方案、决策、审查和回归记录
 每次发布前至少执行：
 
 ```bash
-cd engine && go test ./...
-python3 -m compileall -q windows run_desktop.py
+cd engine && go vet ./... && go test -race ./...
+PYTHONPYCACHEPREFIX=/tmp/imagetosecurepdf-pycache python3 -m compileall -q windows run_desktop.py
+python3 -m json.tool shared/messages.json >/dev/null
+python3 -m json.tool shared/job.schema.json >/dev/null
 bash -n scripts/package-linux.sh
 ```
 

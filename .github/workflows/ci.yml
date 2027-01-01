@@ -22,7 +22,9 @@ jobs:
           cache-dependency-path: engine/go.sum
       - name: Test shared engine
         working-directory: engine
-        run: go test ./...
+        run: |
+          go vet ./...
+          go test -race ./...
       - name: Build helper
         working-directory: engine
         run: go build -trimpath -ldflags="-s -w" .
@@ -38,6 +40,10 @@ jobs:
         run: python -m pip install -r windows/requirements.txt
       - name: Parse Python sources
         run: python -m compileall -q windows run_desktop.py
+      - name: Validate shared contracts
+        run: |
+          python -m json.tool shared/messages.json >/dev/null
+          python -m json.tool shared/job.schema.json >/dev/null
 
   windows-exe:
     runs-on: windows-latest

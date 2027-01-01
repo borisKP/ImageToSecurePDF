@@ -1,13 +1,13 @@
 # 代码审查与回归记录
 
-版本：`1.0.0`
+版本：`1.0.1`
 
 ## 已检查内容
 
 - EXIF 方向处理覆盖非正方形图片
 - 透明 PNG 合成保持正确的颜色和 alpha
 - PDF 标题、文件名书签和元数据使用 Unicode 编码
-- AES-256 PDF 的字符串和流均按密码保护
+- AES-256 PDF 的字符串和流均按密码保护，pypdf 与 pikepdf 独立回读通过
 - 输出采用临时文件写入，完成后原子替换，避免留下半成品
 - 权限选项保持用户选择，不会被默认值覆盖
 - Windows 前端的倒序按当前图片清单反转
@@ -19,8 +19,8 @@
 
 ## 已执行验证
 
-- `cd engine && go test ./...`
-- `python3 -m compileall -q windows run_desktop.py`
+- `cd engine && go vet ./... && go test -race ./...`
+- `PYTHONPYCACHEPREFIX=/tmp/imagetosecurepdf-pycache python3 -m compileall -q windows run_desktop.py`
 - `bash -n scripts/package-linux.sh`
 - 生成密码归档并执行 `list`、`thumb` 和 `build` 端到端流程
 - 验证生成 PDF 的页数、PDF 版本、AES-256 加密和书签

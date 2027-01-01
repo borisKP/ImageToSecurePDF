@@ -133,7 +133,7 @@ func pdfString(s string) string {
 	return "(" + r.Replace(s) + ")"
 }
 
-func buildPDF(pages []processedPage, o Options) []pdfObj {
+func buildPDF(pages []processedPage, o Options) ([]pdfObj, int) {
 	n := len(pages)
 	kids := make([]string, 0, n)
 	for i := 0; i < n; i++ {
@@ -197,12 +197,11 @@ func buildPDF(pages []processedPage, o Options) []pdfObj {
 	objs = append(objs, pdfObj{dict: fmt.Sprintf(
 		"<< /Title %s /Producer (%s) /Creator (%s) /CreationDate (D:%s) >>\n",
 		pdfString(title), ProductName, ProductName, time.Now().Format("20060102150405"))})
-	catalogExtra += fmt.Sprintf(" /Info %d 0 R", infoNum)
 	objs[0].dict = fmt.Sprintf("<< /Type /Catalog /Pages 2 0 R%s >>\n", catalogExtra)
-	return objs
+	return objs, infoNum
 }
 
-func renderPDF(objs []pdfObj, enc *pdfEncryption, encryptObjNum int) ([]byte, error) {
+func renderPDF(objs []pdfObj, enc *pdfEncryption, encryptObjNum, infoObjNum int) ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteString("%PDF-2.0\n%\xe2\xe3\xcf\xd3\n")
 	offsets := make([]int, 0, len(objs)+1)
@@ -245,7 +244,11 @@ func renderPDF(objs []pdfObj, enc *pdfEncryption, encryptObjNum int) ([]byte, er
 	if encryptObjNum > 0 {
 		encRef = fmt.Sprintf(" /Encrypt %d 0 R", encryptObjNum)
 	}
-	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R /ID [<%s><%s>]%s >>\nstartxref\n%d\n%%%%EOF\n",
-		len(objs)+1, hex.EncodeToString(id1), hex.EncodeToString(id2), encRef, xref)
+	infoRef := ""
+	if infoObjNum > 0 {
+		infoRef = fmt.Sprintf(" /Info %d 0 R", infoObjNum)
+	}
+	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R%s%s /ID [<%s><%s>] >>\nstartxref\n%d\n%%%%EOF\n",
+		len(objs)+1, infoRef, encRef, hex.EncodeToString(id1), hex.EncodeToString(id2), xref)
 	return buf.Bytes(), nil
 }

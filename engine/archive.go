@@ -79,6 +79,28 @@ func sortEntries(e []srcEntry) {
 	}
 }
 
+// validateArchiveEntries forces the archive reader to consume one complete
+// image. Several archive formats can enumerate encrypted entries with a wrong
+// password and only report the authentication/CRC error while extracting.
+func validateArchiveEntries(entries []srcEntry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	rc, err := entries[0].open()
+	if err != nil {
+		return err
+	}
+	_, readErr := io.Copy(io.Discard, rc)
+	closeErr := rc.Close()
+	if readErr != nil {
+		return readErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return nil
+}
+
 func collectZip(path, password string) ([]srcEntry, func(), error) {
 	r, err := yekazip.OpenReader(path)
 	if err != nil {
@@ -110,6 +132,10 @@ func collectZip(path, password string) ([]srcEntry, func(), error) {
 		})
 	}
 	sortEntries(out)
+	if err := validateArchiveEntries(out); err != nil {
+		_ = r.Close()
+		return nil, nil, EW("err.extract", "Extraction failed (the archive password may be wrong): {0}", err, A(err)...)
+	}
 	return out, func() { _ = r.Close() }, nil
 }
 
@@ -140,6 +166,10 @@ func collect7z(path, password string) ([]srcEntry, func(), error) {
 		})
 	}
 	sortEntries(out)
+	if err := validateArchiveEntries(out); err != nil {
+		_ = r.Close()
+		return nil, nil, EW("err.extract", "Extraction failed (the archive password may be wrong): {0}", err, A(err)...)
+	}
 	return out, func() { _ = r.Close() }, nil
 }
 
@@ -179,5 +209,8 @@ func collectRar(path, password string) ([]srcEntry, func(), error) {
 		})
 	}
 	sortEntries(out)
+	if err := validateArchiveEntries(out); err != nil {
+		return nil, nil, EW("err.extract", "Extraction failed (the archive password may be wrong): {0}", err, A(err)...)
+	}
 	return out, func() {}, nil
 }

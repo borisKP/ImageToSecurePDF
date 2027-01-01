@@ -9,6 +9,7 @@ PyInstaller for a single Windows executable.
 from __future__ import annotations
 
 import os
+import json
 import shutil
 import sys
 import tempfile
@@ -32,14 +33,26 @@ except ImportError:
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "1.0.0"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "dev"
 APP_NAME = "ImageToSecurePDF"
+
+
+def load_messages() -> dict:
+    candidates = [ROOT / "shared" / "messages.json"]
+    if getattr(sys, "_MEIPASS", None):
+        candidates.insert(0, Path(sys._MEIPASS) / "shared" / "messages.json")
+    for path in candidates:
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+    return {}
 
 ZH = {
     "ready": "准备就绪", "source": "图片来源", "choose_folder": "选择文件夹…",
     "choose_archive": "选择压缩包…", "choose_image": "选择图片…", "read": "读取图片清单",
     "archive_pass": "压缩包密码", "output": "输出 PDF", "choose_output": "保存位置…",
-    "pdf_pass": "PDF 打开密码", "owner_pass": "所有者密码", "password_hint": "留空则生成明文 PDF",
+    "pdf_pass": "PDF 打开密码", "owner_pass": "所有者密码", "password_hint": "打开密码留空且权限完全允许时输出明文 PDF",
     "compression": "压缩与页面", "mode": "压缩模式", "preset": "预设", "target": "目标体积",
     "max_edge": "图像长边", "quality": "JPEG 画质", "page_mode": "页面模式", "paper": "纸张",
     "dpi_source": "DPI 来源", "auto_dpi": "读取元数据", "fixed_dpi": "固定 DPI", "margin": "页边距 mm",
@@ -52,7 +65,7 @@ ZH = {
     "done": "完成：{0} 页 · {1}", "failed": "失败（退出码 {0}）", "missing": "请先选择来源和输出文件",
     "plain": "明文", "encrypted": "已加密", "folder": "文件夹", "archive": "压缩包",
     "single": "单张图片", "fit": "按图像比例（无白边）", "image": "按图片 DPI", "paper_mode": "统一纸张",
-    "lossless": "无损（不重编码）", "target_mb": "目标体积", "screen": "屏幕", "balanced": "均衡",
+    "lossless": "JPEG 直通（满足限制时不重编码）", "target_mb": "目标体积", "screen": "屏幕", "balanced": "均衡",
     "print": "印刷", "small": "极限压缩", "language": "语言", "theme": "外观", "light": "浅色",
     "dark": "深色", "auto": "跟随系统", "about": "关于", "about_text": "统一 Go 引擎 · 完全离线 · MIT 许可",
     "helper_missing": "找不到 imgtopdf-helper。请先构建 engine，或设置 IMGTOPDF_HELPER。",
@@ -63,7 +76,7 @@ EN = {
     "ready": "Ready", "source": "Source", "choose_folder": "Folder…", "choose_archive": "Archive…",
     "choose_image": "Image…", "read": "Read image list", "archive_pass": "Archive password",
     "output": "Output PDF", "choose_output": "Choose…", "pdf_pass": "PDF open password",
-    "owner_pass": "Owner password", "password_hint": "Blank creates an unencrypted PDF",
+    "owner_pass": "Owner password", "password_hint": "Blank with all permissions creates an unencrypted PDF",
     "compression": "Compression and page", "mode": "Mode", "preset": "Preset", "target": "Target size",
     "max_edge": "Image long edge", "quality": "JPEG quality", "page_mode": "Page mode", "paper": "Paper",
     "dpi_source": "DPI source", "auto_dpi": "Read metadata", "fixed_dpi": "Fixed DPI", "margin": "Margin mm",
@@ -76,7 +89,7 @@ EN = {
     "failed": "Failed (exit code {0})", "missing": "Choose a source and output file first", "plain": "Plain",
     "encrypted": "Encrypted", "folder": "Folder", "archive": "Archive", "single": "Single image",
     "fit": "Fit image (no white border)", "image": "Use image DPI", "paper_mode": "Uniform paper",
-    "lossless": "Lossless (no re-encode)", "target_mb": "Target size", "screen": "Screen", "balanced": "Balanced",
+    "lossless": "JPEG direct (when limits allow)", "target_mb": "Target size", "screen": "Screen", "balanced": "Balanced",
     "print": "Print", "small": "Small", "language": "Language", "theme": "Appearance", "light": "Light",
     "dark": "Dark", "auto": "System", "about": "About", "about_text": "Shared Go engine · offline · MIT license",
     "helper_missing": "imgtopdf-helper is missing. Build engine or set IMGTOPDF_HELPER.",
@@ -121,6 +134,7 @@ class MainWindow(QMainWindow):
         self.source_path = ""
         self.source_kind = ""
         self.items: list[dict] = []
+        self.messages = load_messages()
         self.job_kind = ""
         self.preview_dir = Path(tempfile.mkdtemp(prefix="imagetoSecurePDF-"))
         self.bridge = SignalBridge()
@@ -132,6 +146,18 @@ class MainWindow(QMainWindow):
 
     def tr(self, key: str) -> str:
         return (EN if self.lang == "en" else ZH).get(key, key)
+
+    def event_text(self, event: dict) -> str:
+        key = event.get("key")
+        if key:
+            lang = "en" if self.lang == "en" else "zh"
+            entry = self.messages.get(key, {}) if isinstance(self.messages, dict) else {}
+            text = entry.get(lang) if isinstance(entry, dict) else None
+            if text:
+                for i, value in enumerate(event.get("args", [])):
+                    text = text.replace("{" + str(i) + "}", str(value))
+                return text
+        return str(event.get("message") or key or "")
 
     def build_ui(self):
         self.resize(1120, 820)
@@ -325,14 +351,14 @@ class MainWindow(QMainWindow):
         if self.client.is_running(): return
         self.logs.appendPlainText("Reading image list…")
         self.job_kind = "list"
-        try: self.client.run(["list", "--src", self.source_path, "--archive-pass", self.archive_pass.text()])
+        try: self.client.run(["list", "--src", self.source_path, "--archive-pass-stdin"], {"archivePass": self.archive_pass.text()})
         except (OSError, RuntimeError) as exc: self.show_error(str(exc))
 
     def build_args(self):
         out = self.output.text().strip()
         if not self.source_path or not out or not self.items:
             self.status.setText(self.tr("missing")); return None
-        args = ["build", "--src", self.source_path, "--archive-pass", self.archive_pass.text(), "--pdf-pass", self.pdf_pass.text(), "--owner-pass", self.owner_pass.text(), "--out", out, "--target-mb", str(self.target.value()), "--max-edge", str(self.edge.value()), "--quality", str(self.quality.value()), "--compression-mode", self.mode.currentText(), "--preset", self.preset.currentText(), "--page", self.page_mode.currentText(), "--paper", self.paper.currentText(), "--dpi-source", self.dpi_source.currentText(), "--fixed-dpi", str(self.fixed_dpi.value()), "--margin-mm", str(self.margin.value()), "--bookmarks", str(self.bookmarks.isChecked()).lower(), "--allow-print", str(self.allow_print.isChecked()).lower(), "--allow-copy", str(self.allow_copy.isChecked()).lower(), "--allow-modify", str(self.allow_modify.isChecked()).lower(), "--allow-annotate", str(self.allow_annotate.isChecked()).lower(), "--lang", self.lang, "--order", ",".join(str(x["index"]) for x in self.items)]
+        args = ["build", "--src", self.source_path, "--secrets-stdin", "--out", out, "--target-mb", str(self.target.value()), "--max-edge", str(self.edge.value()), "--quality", str(self.quality.value()), "--compression-mode", self.mode.currentText(), "--preset", self.preset.currentText(), "--page", self.page_mode.currentText(), "--paper", self.paper.currentText(), "--dpi-source", self.dpi_source.currentText(), "--fixed-dpi", str(self.fixed_dpi.value()), f"--bookmarks={str(self.bookmarks.isChecked()).lower()}", f"--allow-print={str(self.allow_print.isChecked()).lower()}", f"--allow-copy={str(self.allow_copy.isChecked()).lower()}", f"--allow-modify={str(self.allow_modify.isChecked()).lower()}", f"--allow-annotate={str(self.allow_annotate.isChecked()).lower()}", "--lang", self.lang, "--order", ",".join(str(x["index"]) for x in self.items)]
         if self.report.isChecked():
             args += ["--error-log", str(Path(out).with_name(Path(out).stem + ("_error_report.log" if self.lang == "en" else "_错误报告.log")))]
         return args
@@ -342,7 +368,7 @@ class MainWindow(QMainWindow):
         args = self.build_args()
         if not args: return
         self.job_kind = "build"; self.progress.setValue(0); self.generate.setEnabled(False); self.cancel.setEnabled(True); self.logs.appendPlainText("Starting build…")
-        try: self.client.run(args)
+        try: self.client.run(args, {"archivePass": self.archive_pass.text(), "pdfPass": self.pdf_pass.text(), "ownerPass": self.owner_pass.text()})
         except (OSError, RuntimeError) as exc: self.on_finished(1); self.show_error(str(exc))
 
     def order_changed(self):
@@ -375,7 +401,7 @@ class MainWindow(QMainWindow):
     def preview_selected(self, row):
         if row < 0 or row >= len(self.items) or self.client.is_running(): return
         self.job_kind = "thumb"; out = self.preview_dir / f"preview-{row}.jpg"
-        try: self.client.run(["thumb", "--src", self.source_path, "--archive-pass", self.archive_pass.text(), "--index", str(self.items[row]["index"]), "--out", str(out), "--max-edge", "1200"])
+        try: self.client.run(["thumb", "--src", self.source_path, "--archive-pass-stdin", "--index", str(self.items[row]["index"]), "--out", str(out), "--max-edge", "1200"], {"archivePass": self.archive_pass.text()})
         except (OSError, RuntimeError): pass
 
     def on_event(self, event):
@@ -387,9 +413,9 @@ class MainWindow(QMainWindow):
                 row.setData(Qt.ItemDataRole.UserRole, self.list.count()); self.list.addItem(row)
             self.status.setText(self.tr("list_ok").format(len(self.items))); self.logs.appendPlainText(self.status.text())
         elif kind == "progress":
-            self.progress.setValue(int(event.get("percent", 0))); self.status.setText(event.get("message", event.get("key", "")))
+            self.progress.setValue(int(event.get("percent", 0))); self.status.setText(self.event_text(event))
         elif kind == "log":
-            self.logs.appendPlainText(event.get("message", event.get("key", "")))
+            self.logs.appendPlainText(self.event_text(event))
         elif kind == "thumb":
             pix = QPixmap(event.get("file", ""))
             if not pix.isNull(): self.preview.setPixmap(pix.scaled(self.preview.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
@@ -398,7 +424,7 @@ class MainWindow(QMainWindow):
         elif kind == "result":
             self.progress.setValue(100); self.status.setText(self.tr("done").format(event.get("pages", 0), event.get("sizeText", "")))
         elif kind == "error":
-            message = event.get("message") or event.get("key") or "Unknown error"; self.status.setText(message); self.logs.appendPlainText("Error: " + message)
+            message = self.event_text(event) or "Unknown error"; self.status.setText(message); self.logs.appendPlainText("Error: " + message)
 
     def on_finished(self, code):
         if self.job_kind == "build" and code != 0: self.status.setText(self.tr("failed").format(code))

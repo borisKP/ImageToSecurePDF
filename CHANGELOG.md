@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.0.1] - 2027-01-01
+
+本版本针对 1.0.0 质检报告逐项复核并修复确认的问题。
+
+### Security and correctness
+
+- 修复 PDF 字典中的字符串未加密问题。书签标题、文档标题和其他 PDF 字符串现在会与内容流一起使用 AES-256 加密，并补充了回归测试。
+- 将 `/Info` 文档信息引用放回 PDF trailer，pypdf 和 pikepdf 均可读取标题与书签。
+- 只设置所有者密码或限制打印、复制、编辑、注释时也会生成受保护 PDF，不再静默输出明文文件。
+- Windows、Linux 和 macOS 前端通过标准输入传递压缩包密码、打开密码和所有者密码，避免密码出现在进程参数中。
+- Windows 前端加载共享消息表，错误和进度事件不再显示原始 `err.*` 或 `engine.*` 键。
+
+### Reliability and packaging
+
+- macOS 任务队列使用 UUID 关联回调，清理已完成任务不会错写正在运行的任务。
+- 停止 macOS 生成任务改用引擎取消协议，减少中断时的临时文件残留。
+- 压缩包清单阶段会实际读取首个图片，错误密码更早返回明确的解压错误。
+- 目标体积预算改为按比例预留 PDF 开销，避免小目标固定扣除 1 MB 后过度压缩。
+- Windows 覆盖输出使用临时备份替换，替换失败时保留原文件。
+- 版本号从 App bundle 的 `Info.plist` 读取，删除未使用的 Swift 草稿备份，补齐共享消息表和任务契约。
+- “无损模式”改名为“JPEG 直通”，准确说明其适用条件。
+- 公开 macOS DMG 仍为 ad-hoc 签名，README 增加了未公证说明和 Gatekeeper 操作步骤。
+
+### Verification
+
+- Go `vet`、普通测试和 race 测试通过。
+- 使用 pypdf 6.21.4 与 pikepdf 9.11.0 独立回读加密 PDF，正确密码可读出中文标题、文件名书签和页数，错误密码被拒，权限位按设置写入。
+- Swift AppKit 类型检查和优化构建通过，Windows/Linux Python 源码编译检查通过。
+
 ## [1.0.0] - 2027-01-01
 
 ImageToSecurePDF 1.0.0 是合并版的首个稳定发布版本，统一了 ImageToPDF_Studio 与 image-to-encrypted-pdf 的核心能力。

@@ -17,7 +17,9 @@ Subcommands (JSON lines on stdout):
   version           print product name and version as JSON
 
 Automation / CLI:
-  -cli -src <path> [-archive-pass <pw>] [-pdf-pass <pw>] -out <file.pdf>
+  build -src <path> --secrets-stdin -out <file.pdf>
+       (send one JSON line: {"archivePass":"...","pdfPass":"...","ownerPass":"..."})
+  build -src <path> [-archive-pass <pw>] [-pdf-pass <pw>] -out <file.pdf>
        [-target-mb 20] [-max-edge 1600] [-page image|fit|paper] [-compression-mode target-mb|preset|lossless]
 
 Send {"type":"cancel"} on stdin to cancel a running build.

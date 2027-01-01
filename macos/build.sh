@@ -31,7 +31,7 @@ build_go() {
   local arch="$1" out="$2"
   rm -f "$out"
   (cd "$ROOT/engine" && GOOS=darwin GOARCH="$arch" CGO_ENABLED=0 \
-    "$GO" build -trimpath -ldflags="-s -w" -o "$out" .)
+    "$GO" build -trimpath -ldflags="-s -w -X main.AppVersion=$VER" -o "$out" .)
 }
 
 build_swift() {

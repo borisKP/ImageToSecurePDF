@@ -10,6 +10,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"strings"
 )
 
 type pdfEncryption struct {
@@ -45,11 +46,21 @@ func (e *pdfEncryption) encryptStrings(dict string) string {
 				out.WriteString(dict[start:])
 				break
 			}
-			inner := []byte(dict[start+1 : i-1])
+			inner, ok := decodePDFLiteral(dict[start+1 : i-1])
+			if !ok {
+				out.WriteString(dict[start:i])
+				continue
+			}
 			out.WriteString("<")
 			out.WriteString(hex.EncodeToString(e.encryptBytes(inner)))
 			out.WriteString(">")
-		case dict[i] == '<' && i+1 < len(dict) && dict[i+1] != '<':
+		case dict[i] == '<' && i+1 < len(dict) && dict[i+1] == '<':
+			out.WriteString("<<")
+			i += 2
+		case dict[i] == '>' && i+1 < len(dict) && dict[i+1] == '>':
+			out.WriteString(">>")
+			i += 2
+		case dict[i] == '<':
 			end := bytes.IndexByte([]byte(dict[i+1:]), '>')
 			if end < 0 {
 				out.WriteByte(dict[i])
@@ -57,22 +68,74 @@ func (e *pdfEncryption) encryptStrings(dict string) string {
 				continue
 			}
 			end += i + 1
-			raw := dict[i+1 : end]
+			raw := strings.Map(func(r rune) rune {
+				if r == ' ' || r == '\t' || r == '\r' || r == '\n' || r == '\f' {
+					return -1
+				}
+				return r
+			}, dict[i+1:end])
 			decoded, err := hex.DecodeString(raw)
 			if err != nil {
 				out.WriteString(dict[i : end+1])
+				i = end + 1
 			} else {
 				out.WriteString("<")
 				out.WriteString(hex.EncodeToString(e.encryptBytes(decoded)))
 				out.WriteString(">")
+				i = end + 1
 			}
-			i = end + 1
 		default:
 			out.WriteByte(dict[i])
 			i++
 		}
 	}
 	return out.String()
+}
+
+// decodePDFLiteral converts the escapes emitted by pdfString back to bytes
+// before encryption. It also accepts standard one-to-three digit octal escapes.
+func decodePDFLiteral(s string) ([]byte, bool) {
+	var out bytes.Buffer
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' {
+			out.WriteByte(s[i])
+			continue
+		}
+		if i+1 >= len(s) {
+			return nil, false
+		}
+		i++
+		switch s[i] {
+		case 'n':
+			out.WriteByte('\n')
+		case 'r':
+			out.WriteByte('\r')
+		case 't':
+			out.WriteByte('\t')
+		case 'b':
+			out.WriteByte('\b')
+		case 'f':
+			out.WriteByte('\f')
+		case '\n':
+		case '\r':
+			if i+1 < len(s) && s[i+1] == '\n' {
+				i++
+			}
+		case '(', ')', '\\':
+			out.WriteByte(s[i])
+		default:
+			if s[i] < '0' || s[i] > '7' {
+				return nil, false
+			}
+			value := int(s[i] - '0')
+			for n := 1; n < 3 && i+1 < len(s) && s[i+1] >= '0' && s[i+1] <= '7'; n++ {
+				i++
+				value = value*8 + int(s[i]-'0')
+			}
+			out.WriteByte(byte(value))
+		}
+	}
+	return out.Bytes(), true
 }
 
 // permissionValue maps the unified permission flags into PDF /P bits.
@@ -94,6 +157,10 @@ func permissionValue(o Options) uint32 {
 	return p
 }
 
+func permissionsAreRestricted(o Options) bool {
+	return !o.AllowPrint || !o.AllowCopy || !o.AllowModify || !o.AllowAnnotate
+}
+
 func newPDFEncryption(userPwd, ownerPwd string, perms uint32) (*pdfEncryption, *pdfObj, error) {
 	u := []byte(userPwd)
 	o := []byte(ownerPwd)
@@ -103,16 +170,24 @@ func newPDFEncryption(userPwd, ownerPwd string, perms uint32) (*pdfEncryption, *
 	if len(o) > 127 {
 		o = o[:127]
 	}
-	if len(o) == 0 {
-		o = u
-	}
-
 	randBytes := func(n int) []byte {
 		b := make([]byte, n)
 		if _, err := rand.Read(b); err != nil {
 			return nil
 		}
 		return b
+	}
+	if len(o) == 0 {
+		if len(u) > 0 {
+			o = u
+		} else {
+			// An owner-only permission policy still needs a non-empty owner
+			// credential. Keep it in memory and never expose it to the caller.
+			o = randBytes(32)
+			if o == nil {
+				return nil, nil, fmt.Errorf("crypto random source unavailable")
+			}
+		}
 	}
 	fileKey := randBytes(32)
 	uSalt, oSalt := randBytes(16), randBytes(16)

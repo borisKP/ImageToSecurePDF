@@ -1,10 +1,10 @@
 import AppKit
 import Foundation
 
-// Single source of truth for the UI version. build_macos.sh reads src/VERSION
-// and writes the matching CFBundleShortVersionString into Info.plist.
-let UIAppVersion = "1.0.0"
-let UIAppVersionShort = "v1.0.0"
+// VERSION is copied into the bundle by macos/build.sh. Reading it from the
+// bundle keeps the visible UI version in sync with the release metadata.
+let UIAppVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "dev"
+let UIAppVersionShort = "v\(UIAppVersion)"
 
 // MARK: - Localization
 //
@@ -41,7 +41,7 @@ private let ZH: [String: String] = [
     "previewOff": "图片预览已关闭\n\n不解码图片，也不在磁盘生成任何临时预览文件。\n位置信息仍在下方显示，可继续复制路径或在访达中显示。\n\n需要看图时勾选右上角「显示图片预览」，\n或使用菜单「显示 → 显示图片预览」（⌘⇧P）。",
     "offSuffix": "\n图片预览已关闭（不读取图像内容）",
     "btnPrev": "← 上一张", "btnNext": "下一张 →", "btnCopyPath": "复制路径", "btnReveal": "在访达中显示",
-    "pdfPassLabel": "打开密码", "pdfPassPlaceholder": "生成的 PDF 打开密码", "pdfPassConfirmLabel": "确认密码", "pdfPassConfirmPlaceholder": "再次输入打开密码", "pdfPassHint": "留空表示不加密",
+    "pdfPassLabel": "打开密码", "pdfPassPlaceholder": "生成的 PDF 打开密码", "pdfPassConfirmLabel": "确认密码", "pdfPassConfirmPlaceholder": "再次输入打开密码", "pdfPassHint": "留空且权限完全允许时输出明文 PDF",
     "permissionLabel": "权限限制", "permissionReadOnly": "仅允许阅读（禁止打印、复制和编辑）", "permissionReadPrint": "允许阅读和打印", "permissionAll": "完全允许",
     "presetMobile": "手机阅读尺寸", "presetCompact": "压缩尺寸",
     "securityTitle": "PDF 安全", "compressionTitle": "压缩策略", "outputTitle": "输出文件",
@@ -117,7 +117,7 @@ private let ZH: [String: String] = [
     "statusNeedPass": "请填写压缩包密码后点「读取图片清单」",
     "statusDone": "完成：%d 页 · %@ · 耗时 %@",
     "statusDoneWarn": "完成（有 %d 张跳过）：%d 页 · %@",
-    "tipVersion": "当前版本 1.0.0 · 点击菜单栏「关于」查看完整信息",
+    "tipVersion": "点击菜单栏「关于」查看完整信息",
 
     // --- Generated file names (follow the interface language) -------------
     "outSuffix": "_压缩加密", "reportSuffix": "_错误报告.log",
@@ -147,7 +147,7 @@ private let ZH: [String: String] = [
     "engine.assembling": "正在合成 PDF…",
     "engine.writing": "正在写出文件…",
     "engine.done": "完成：{0} 页，{1} MB，耗时 {2}",
-    "engine.encrypted": "PDF 已使用 AES-256 打开密码加密",
+    "engine.encrypted": "PDF 已使用 AES-256 加密",
     "engine.plain": "未设置 PDF 密码（明文文件）",
     "engine.skipped": "第 {0} 张「{1}」已跳过：{2}",
 
@@ -178,6 +178,7 @@ private let ZH: [String: String] = [
     "err.pngBroken": "PNG 文件损坏（原始错误：{0}）",
     "err.unknownImage": "无法识别的图片格式，或文件已损坏（原始错误：{0}）",
     "err.imageDims": "图片尺寸异常", "err.encode": "图片压缩失败",
+    "err.cancelled": "任务已取消", "err.method": "目前仅支持 AES-256 加密",
     "msg.thumbRepaired": "提示：此图尾部数据不完整，已自动补齐后预览",
     "msg.reportWriteFailed": "无法写入错误报告：{0}",
 
@@ -214,7 +215,7 @@ private let EN: [String: String] = [
     "previewOff": "Image preview is off\n\nNo image is decoded and no temporary preview file is written.\nLocation details below still work, including copy path and reveal.\n\nTick “Show preview” above, or use the menu\nView → Show Image Preview (⌘⇧P).",
     "offSuffix": "\nPreview off (image content not read)",
     "btnPrev": "← Prev", "btnNext": "Next →", "btnCopyPath": "Copy Path", "btnReveal": "Reveal",
-    "pdfPassLabel": "Password", "pdfPassPlaceholder": "PDF password", "pdfPassConfirmLabel": "Confirm", "pdfPassConfirmPlaceholder": "Re-enter PDF password", "pdfPassHint": "Blank = plain",
+    "pdfPassLabel": "Password", "pdfPassPlaceholder": "PDF password", "pdfPassConfirmLabel": "Confirm", "pdfPassConfirmPlaceholder": "Re-enter PDF password", "pdfPassHint": "Blank with all permissions = plain PDF",
     "permissionLabel": "Permissions", "permissionReadOnly": "Read only (no print, copy or edit)", "permissionReadPrint": "Read and print", "permissionAll": "Allow all",
     "presetMobile": "Phone size", "presetCompact": "Compact size",
     "securityTitle": "PDF Security", "compressionTitle": "Compression", "outputTitle": "Output File",
@@ -290,7 +291,7 @@ private let EN: [String: String] = [
     "statusNeedPass": "Enter the archive password, then click “Read List”",
     "statusDone": "Done: %d pages · %@ · %@",
     "statusDoneWarn": "Done (%d skipped): %d pages · %@",
-    "tipVersion": "Version 1.0.0 · See the About panel for details",
+    "tipVersion": "See the About panel for details",
 
     // --- Generated file names (follow the interface language) -------------
     "outSuffix": "_encrypted", "reportSuffix": "_error_report.log",
@@ -320,7 +321,7 @@ private let EN: [String: String] = [
     "engine.assembling": "Assembling PDF…",
     "engine.writing": "Writing output file…",
     "engine.done": "Done: {0} pages, {1} MB, in {2}",
-    "engine.encrypted": "PDF encrypted with an AES-256 open password",
+    "engine.encrypted": "PDF encrypted with AES-256",
     "engine.plain": "No PDF password set (plain output)",
     "engine.skipped": "Image {0} “{1}” skipped: {2}",
 
@@ -351,6 +352,7 @@ private let EN: [String: String] = [
     "err.pngBroken": "Corrupt PNG (original error: {0})",
     "err.unknownImage": "Unrecognised image format, or the file is corrupt (original error: {0})",
     "err.imageDims": "Invalid image dimensions", "err.encode": "Image encoding failed",
+    "err.cancelled": "Job cancelled", "err.method": "Only AES-256 encryption is supported",
     "msg.thumbRepaired": "Note: this image had truncated trailing data; repaired for preview",
     "msg.reportWriteFailed": "Could not write the error report: {0}",
 
@@ -401,6 +403,12 @@ private func eventText(_ obj: [String: Any], fallbackKey: String = "") -> String
     return fallbackKey.isEmpty ? "" : L(fallbackKey)
 }
 
+private func secretInput(archive: String = "", pdf: String = "", owner: String = "") -> Data? {
+    try? JSONSerialization.data(withJSONObject: [
+        "archivePass": archive, "pdfPass": pdf, "ownerPass": owner
+    ])
+}
+
 // MARK: - Data model
 
 struct ImageItem {
@@ -417,6 +425,8 @@ struct ImageItem {
 
 final class Bridge {
     static let shared = Bridge()
+	private let inputLock = NSLock()
+	private var inputPipes: [ObjectIdentifier: Pipe] = [:]
 
     let helperURL: URL = {
         if let u = Bundle.main.url(forAuxiliaryExecutable: "imgtopdf-helper") { return u }
@@ -428,6 +438,7 @@ final class Bridge {
 
     @discardableResult
     func run(_ args: [String],
+             initialInput: Data? = nil,
              onEvent: @escaping ([String: Any]) -> Void,
              onExit: @escaping (Int32) -> Void) -> Process? {
         let dbg = ProcessInfo.processInfo.environment["IMGTOPDF_DEBUG"] != nil
@@ -442,8 +453,10 @@ final class Bridge {
         proc.executableURL = helperURL
         proc.arguments = args
         let pipe = Pipe()
+        let input = Pipe()
         proc.standardOutput = pipe
         proc.standardError = pipe
+        proc.standardInput = input
 
         var pending = Data()
         let lock = NSLock()
@@ -482,13 +495,26 @@ final class Bridge {
             pending = Data()
             lock.unlock()
             for s in tail.split(separator: "\n") where !s.isEmpty { parse(line: String(s)) }
+            self.inputLock.lock()
+            let inputPipe = self.inputPipes.removeValue(forKey: ObjectIdentifier(p))
+            self.inputLock.unlock()
+            try? inputPipe?.fileHandleForWriting.close()
             onExit(p.terminationStatus)
         }
 
+        self.inputLock.lock()
+        self.inputPipes[ObjectIdentifier(proc)] = input
+        self.inputLock.unlock()
         do {
             try proc.run()
+			if let initialInput {
+				try? input.fileHandleForWriting.write(contentsOf: initialInput + Data([10]))
+			}
             d("BRIDGE launched pid=\(proc.processIdentifier)")
         } catch {
+			self.inputLock.lock()
+			self.inputPipes.removeValue(forKey: ObjectIdentifier(proc))
+			self.inputLock.unlock()
             d("BRIDGE launch FAILED \(error)")
             onEvent(["type": "error", "key": "bridgeLaunchFailed", "args": [error.localizedDescription]])
             onExit(-1)
@@ -496,6 +522,19 @@ final class Bridge {
         }
         return proc
     }
+
+	func send(_ obj: [String: Any], to proc: Process) {
+		guard let data = try? JSONSerialization.data(withJSONObject: obj) else { return }
+		inputLock.lock()
+		let pipe = inputPipes[ObjectIdentifier(proc)]
+		inputLock.unlock()
+		try? pipe?.fileHandleForWriting.write(contentsOf: data + Data([10]))
+	}
+
+	func cancel(_ proc: Process?) {
+		guard let proc, proc.isRunning else { return }
+		send(["type": "cancel"], to: proc)
+	}
 }
 
 // MARK: - Views
@@ -1410,11 +1449,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             if let i = args.firstIndex(of: "--error-log") {
                 args[i + 1] = (fixed as NSString).deletingPathExtension + L("reportSuffix")
             }
-            spec = BuildSpec(args: args, out: fixed)
+            spec = BuildSpec(args: args, out: fixed, input: spec.input)
             log { L("logOutRenamed") + (fixed as NSString).lastPathComponent }
         }
         let name = (sourcePath as NSString).lastPathComponent
-        q.addJob(name: name, out: spec.out, args: spec.args)
+        q.addJob(name: name, out: spec.out, args: spec.args, input: spec.input)
         if isBuilding {
             log { L("logAddedQueueBusy") + name }
         } else {
@@ -2196,7 +2235,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         btnLoad.isEnabled = false
         let src = sourcePath
         let pass = archivePassword
-        listProc = Bridge.shared.run(["list", "--src", src, "--archive-pass", pass],
+        listProc = Bridge.shared.run(["list", "--src", src, "--archive-pass-stdin"],
+                                     initialInput: secretInput(archive: pass),
                                      onEvent: { [weak self] obj in
                                          DispatchQueue.main.async { self?.handleListEvent(obj) }
                                      },
@@ -2688,11 +2728,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         infoLabel.stringValue = String(format: L("infoReading"), r + 1)
         let dest = tempDir.appendingPathComponent("preview_\(item.index).jpg").path
         thumbProc = Bridge.shared.run(["thumb", "--src", sourcePath,
-                                       "--archive-pass", archivePassword,
+                                       "--archive-pass-stdin",
                                        "--index", String(item.index),
                                        "--out", dest, "--max-edge", "1600",
                                        "--rotate", String(item.rotation),
                                        "--mirror", String(item.mirrorMask)],
+                                      initialInput: secretInput(archive: archivePassword),
                                       onEvent: { [weak self] obj in
                                           DispatchQueue.main.async {
                                               guard let self, self.thumbToken == token else { return }
@@ -2727,10 +2768,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
             let item = items[row]
             let dest = tempDir.appendingPathComponent("preview_multi_\(item.index)_\(slot).jpg").path
             if let proc = Bridge.shared.run(["thumb", "--src", sourcePath,
-                                             "--archive-pass", archivePassword,
+                                             "--archive-pass-stdin",
                                              "--index", String(item.index), "--out", dest,
                                              "--max-edge", "1000", "--rotate", String(item.rotation),
                                              "--mirror", String(item.mirrorMask)],
+                                            initialInput: secretInput(archive: archivePassword),
                                             onEvent: { [weak self] obj in
                                                 DispatchQueue.main.async {
                                                     guard let self, self.thumbToken == token else { return }
@@ -2804,6 +2846,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     private struct BuildSpec {
         let args: [String]
         let out: String
+        let input: Data?
     }
 
     /// Validates the current form and produces the exact helper arguments.
@@ -2838,8 +2881,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         let pageMode = ["image", "fit", "paper"][max(0, min(2, pageModePopup.indexOfSelectedItem))]
         let paper = paperPopup.titleOfSelectedItem ?? "A4"
         var args = ["build", "--src", sourcePath,
-                    "--archive-pass", archivePassword,
-                    "--pdf-pass", pdfPassword,
+                    "--secrets-stdin",
                     "--out", out,
                     "--target-mb", String(targetMB),
                     "--max-edge", String(edge),
@@ -2854,10 +2896,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         let allowCopy = permission >= 2
         let allowModify = permission >= 2
         let allowAnnotate = permission >= 2
-        args += ["--allow-print", allowPrint ? "true" : "false",
-                 "--allow-copy", allowCopy ? "true" : "false",
-                 "--allow-modify", allowModify ? "true" : "false",
-                 "--allow-annotate", allowAnnotate ? "true" : "false"]
+        args += ["--allow-print=\(allowPrint)",
+                 "--allow-copy=\(allowCopy)",
+                 "--allow-modify=\(allowModify)",
+                 "--allow-annotate=\(allowAnnotate)"]
         if writeReport {
             let report = (out as NSString).deletingPathExtension + L("reportSuffix")
             args += ["--error-log", report]
@@ -2865,7 +2907,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         if selfTest {
             FileHandle.standardError.write("SELFTEST args order=\(order) quality=\(quality) page=\(pageMode) report=\(writeReport)\n".data(using: .utf8)!)
         }
-        return BuildSpec(args: args, out: out)
+        return BuildSpec(args: args, out: out,
+                         input: secretInput(archive: archivePassword, pdf: pdfPassword))
     }
 
     @objc private func startBuild() {
@@ -2894,7 +2937,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
         log { String(format: L("logStart"), n, targetMB) }
         if pdfPassword.isEmpty { log { L("logNoPass") } }
 
-        buildProc = Bridge.shared.run(spec.args,
+        buildProc = Bridge.shared.run(spec.args, initialInput: spec.input,
                                       onEvent: { [weak self] obj in
                                           DispatchQueue.main.async { self?.handleBuildEvent(obj) }
                                       },
@@ -2976,7 +3019,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
     }
 
     @objc private func stopBuild() {
-        buildProc?.terminate()
+        Bridge.shared.cancel(buildProc)
         log { L("logStop") }
         setStatus { L("statusStopped") }
     }
@@ -3056,9 +3099,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSTableViewDataSourc
 // MARK: - Task queue (independent jobs running in parallel)
 
 private struct QueueJob {
+    let id: UUID = UUID()
     let name: String
     let out: String
     let args: [String]
+    let input: Data?
     var status: String = "waiting" // waiting | running | done | failed | stopped
     var percent: Int = 0
     var detail: String = ""
@@ -3187,8 +3232,8 @@ final class QueueWindowController: NSObject, NSTableViewDataSource, NSTableViewD
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func addJob(name: String, out: String, args: [String]) {
-        jobs.append(QueueJob(name: name, out: out, args: args))
+    func addJob(name: String, out: String, args: [String], input: Data? = nil) {
+        jobs.append(QueueJob(name: name, out: out, args: args, input: input))
         table.reloadData()
         onLog? { L("queueAdded") + name }
         // Without this, any job appended after "Start Queue" stayed in
@@ -3244,7 +3289,7 @@ final class QueueWindowController: NSObject, NSTableViewDataSource, NSTableViewD
         running = false
         for i in jobs.indices {
             if jobs[i].status == "running" {
-                jobs[i].proc?.terminate()
+                Bridge.shared.cancel(jobs[i].proc)
                 jobs[i].status = "stopped"
                 jobs[i].detail = ""
             } else if jobs[i].status == "waiting" {
@@ -3296,14 +3341,16 @@ final class QueueWindowController: NSObject, NSTableViewDataSource, NSTableViewD
         jobs[i].detail = ""
         table.reloadData()
         let args = jobs[i].args
-        jobs[i].proc = Bridge.shared.run(args, onEvent: { [weak self] obj in
-            DispatchQueue.main.async { self?.handle(i, obj) }
+        let input = jobs[i].input
+        let jobID = jobs[i].id
+        jobs[i].proc = Bridge.shared.run(args, initialInput: input, onEvent: { [weak self] obj in
+            DispatchQueue.main.async { self?.handle(jobID, obj) }
         }, onExit: { [weak self] code in
             DispatchQueue.main.async {
-                guard let self, i < self.jobs.count else { return }
-                if self.jobs[i].status == "running" {
-                    self.jobs[i].status = code == 0 ? "done" : "failed"
-                    if code != 0 { self.jobs[i].detail = "exit \(code)" }
+                guard let self, let index = self.jobs.firstIndex(where: { $0.id == jobID }) else { return }
+                if self.jobs[index].status == "running" {
+                    self.jobs[index].status = code == 0 ? "done" : "failed"
+                    if code != 0 { self.jobs[index].detail = "exit \(code)" }
                 }
                 self.table.reloadData()
                 self.pump()
@@ -3311,8 +3358,8 @@ final class QueueWindowController: NSObject, NSTableViewDataSource, NSTableViewD
         })
     }
 
-    private func handle(_ i: Int, _ obj: [String: Any]) {
-        guard i < jobs.count else { return }
+    private func handle(_ id: UUID, _ obj: [String: Any]) {
+        guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
         switch obj["type"] as? String ?? "" {
         case "progress":
             jobs[i].percent = obj["percent"] as? Int ?? 0

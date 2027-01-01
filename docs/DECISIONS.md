@@ -1,10 +1,10 @@
 # 决策记录
 
-本页记录 ImageToSecurePDF 1.0.0 的公开技术决策。
+本页记录 ImageToSecurePDF 1.0.1 的公开技术决策。
 
 ## 产品名和版本
 
-产品名为 `ImageToSecurePDF`。仓库、应用、helper 和发布文件统一使用此名称。根目录 `VERSION` 是唯一版本来源，当前值为 `1.0.0`。
+产品名为 `ImageToSecurePDF`。仓库、应用、helper 和发布文件统一使用此名称。根目录 `VERSION` 是唯一版本来源，当前值为 `1.0.1`。
 
 ## 共享引擎使用 Go
 

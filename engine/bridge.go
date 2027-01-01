@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -18,6 +19,37 @@ import (
 )
 
 var emitMu sync.Mutex
+var stdinScan = func() *bufio.Scanner {
+	s := bufio.NewScanner(os.Stdin)
+	s.Buffer(make([]byte, 1024), 1024*1024)
+	return s
+}()
+var stdinScanMu sync.Mutex
+
+type secretPayload struct {
+	ArchivePass string `json:"archivePass"`
+	PDFPass     string `json:"pdfPass"`
+	OwnerPass   string `json:"ownerPass"`
+}
+
+func readSecretPayload() (secretPayload, error) {
+	var payload secretPayload
+	stdinScanMu.Lock()
+	ok := stdinScan.Scan()
+	line := append([]byte(nil), stdinScan.Bytes()...)
+	scanErr := stdinScan.Err()
+	stdinScanMu.Unlock()
+	if !ok {
+		if scanErr != nil {
+			return payload, scanErr
+		}
+		return payload, fmt.Errorf("secret input ended before credentials were received")
+	}
+	if err := json.Unmarshal(line, &payload); err != nil {
+		return payload, fmt.Errorf("invalid secret input: %w", err)
+	}
+	return payload, nil
+}
 
 func emit(v any) {
 	b, err := json.Marshal(v)
@@ -85,9 +117,18 @@ func runList(args []string) int {
 	fs.SetOutput(io.Discard)
 	src := fs.String("src", "", "")
 	pass := fs.String("archive-pass", "", "")
+	passStdin := fs.Bool("archive-pass-stdin", false, "")
 	if err := fs.Parse(args); err != nil {
 		emitError(err)
 		return 2
+	}
+	if *passStdin {
+		payload, err := readSecretPayload()
+		if err != nil {
+			emitError(err)
+			return 2
+		}
+		*pass = payload.ArchivePass
 	}
 	entries, cleanup, err := collectSources(*src, *pass)
 	if err != nil {
@@ -122,6 +163,7 @@ func runThumb(args []string) int {
 	fs.SetOutput(io.Discard)
 	src := fs.String("src", "", "")
 	pass := fs.String("archive-pass", "", "")
+	passStdin := fs.Bool("archive-pass-stdin", false, "")
 	index := fs.Int("index", 0, "")
 	out := fs.String("out", "", "")
 	maxEdge := fs.Int("max-edge", 1200, "")
@@ -130,6 +172,14 @@ func runThumb(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		emitError(err)
 		return 2
+	}
+	if *passStdin {
+		payload, err := readSecretPayload()
+		if err != nil {
+			emitError(err)
+			return 2
+		}
+		*pass = payload.ArchivePass
 	}
 	entries, cleanup, err := collectSources(*src, *pass)
 	if err != nil {
@@ -211,6 +261,7 @@ func runBuild(args []string) int {
 	ap := fs.String("archive-pass", "", "")
 	pp := fs.String("pdf-pass", "", "")
 	op := fs.String("owner-pass", "", "")
+	secretsStdin := fs.Bool("secrets-stdin", false, "")
 	out := fs.String("out", "", "")
 	edge := fs.Int("max-edge", 1600, "")
 	mb := fs.Int("target-mb", 20, "")
@@ -240,6 +291,14 @@ func runBuild(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		emitError(err)
 		return 2
+	}
+	if *secretsStdin {
+		payload, err := readSecretPayload()
+		if err != nil {
+			emitError(err)
+			return 2
+		}
+		*ap, *pp, *op = payload.ArchivePass, payload.PDFPass, payload.OwnerPass
 	}
 	o := Options{
 		Source: *src, ArchivePass: *ap, PDFPass: *pp, OwnerPass: *op, OutPath: *out,

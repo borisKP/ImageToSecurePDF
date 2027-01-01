@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -166,10 +165,16 @@ var cancelRequested atomic.Bool
 func startCancelWatcher() {
 	cancelRequested.Store(false)
 	go func() {
-		sc := bufio.NewScanner(os.Stdin)
-		for sc.Scan() {
+		for {
+			stdinScanMu.Lock()
+			ok := stdinScan.Scan()
+			line := append([]byte(nil), stdinScan.Bytes()...)
+			stdinScanMu.Unlock()
+			if !ok {
+				return
+			}
 			var v map[string]any
-			if json.Unmarshal(sc.Bytes(), &v) == nil && v["type"] == "cancel" {
+			if json.Unmarshal(line, &v) == nil && v["type"] == "cancel" {
 				cancelRequested.Store(true)
 				return
 			}
@@ -300,7 +305,21 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	j.logMsg(M("engine.found", "{0} images found", A(n)...))
 
 	targetBytes := int64(o.TargetMB) * 1024 * 1024
-	perImage := int((targetBytes - 1024*1024) / int64(n))
+	// Reserve a modest share for PDF dictionaries, encryption metadata and
+	// streams. The old fixed 1 MB reserve made targets below 1 MB fall back to
+	// the 20 KB minimum per image and produced files far smaller than requested.
+	overhead := targetBytes / 10
+	if overhead > 1024*1024 {
+		overhead = 1024 * 1024
+	}
+	if overhead < 64*1024 {
+		overhead = 64 * 1024
+	}
+	budget := targetBytes - overhead
+	if budget < targetBytes/2 {
+		budget = targetBytes
+	}
+	perImage := int(budget / int64(n))
 	if perImage < 20*1024 {
 		perImage = 20 * 1024
 	}
@@ -423,26 +442,27 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	rounds := 0
 	var final []byte
 	ownerPass := o.OwnerPass
-	if ownerPass == "" {
+	if ownerPass == "" && o.PDFPass != "" {
 		ownerPass = o.PDFPass + "-owner"
 	}
+	shouldEncrypt := o.PDFPass != "" || o.OwnerPass != "" || permissionsAreRestricted(o)
 	for attempt := 0; attempt < 4; attempt++ {
 		if isCancelled() {
 			return "", 0, 0, 0, E("err.cancelled", "Job cancelled")
 		}
 		rounds++
-		objs := buildPDF(pages, o)
+		objs, infoObjNum := buildPDF(pages, o)
 		encObjNum := 0
-		if o.PDFPass != "" {
+		if shouldEncrypt {
 			enc, encDict, e := newPDFEncryption(o.PDFPass, ownerPass, permissionValue(o))
 			if e != nil {
 				return "", 0, 0, 0, e
 			}
 			encObjNum = len(objs) + 1
 			objs = append(objs, *encDict)
-			final, err = renderPDF(objs, enc, encObjNum)
+			final, err = renderPDF(objs, enc, encObjNum, infoObjNum)
 		} else {
-			final, err = renderPDF(objs, nil, 0)
+			final, err = renderPDF(objs, nil, 0, infoObjNum)
 		}
 		if err != nil {
 			return "", 0, 0, 0, err
@@ -450,7 +470,7 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 		if o.CompressionMode != "target-mb" || int64(len(final)) <= targetBytes || attempt == 3 {
 			break
 		}
-		ratio := float64(targetBytes) / float64(len(final)) * 0.94
+		ratio := float64(targetBytes) / float64(len(final)) * 0.98
 		j.logMsg(M("engine.recompress", "{0} MB exceeds the target; recompressing (factor {1})",
 			A(fmt.Sprintf("%.1f", float64(len(final))/1024/1024), fmt.Sprintf("%.2f", ratio))...))
 		newPer := int(float64(perImage) * ratio)
@@ -489,18 +509,8 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	if err := tmp.Close(); err != nil {
 		return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
 	}
-	if err := os.Rename(tmpPath, o.OutPath); err != nil {
-		// Unix rename replaces an existing path atomically. Windows refuses
-		// that operation, so remove the old destination and retry there.
-		if runtime.GOOS != "windows" {
-			return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
-		}
-		if removeErr := os.Remove(o.OutPath); removeErr != nil && !os.IsNotExist(removeErr) {
-			return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", removeErr, A(removeErr)...)
-		}
-		if retryErr := os.Rename(tmpPath, o.OutPath); retryErr != nil {
-			return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", retryErr, A(retryErr)...)
-		}
+	if err := atomicReplaceFile(tmpPath, o.OutPath); err != nil {
+		return "", 0, 0, 0, EW("err.writeOut", "Could not write the output file: {0}", err, A(err)...)
 	}
 	st, _ := os.Stat(o.OutPath)
 	var sz int64
@@ -509,12 +519,51 @@ func runJob(o Options, j *Job) (string, int64, int, int, error) {
 	}
 	j.logMsg(M("engine.done", "Done: {0} pages, {1} MB, in {2}",
 		A(len(pages), fmt.Sprintf("%.2f", float64(sz)/1024/1024), time.Since(start).Round(100*time.Millisecond))...))
-	if o.PDFPass != "" {
-		j.logMsg(M("engine.encrypted", "PDF encrypted with an AES-256 open password"))
+	if shouldEncrypt {
+		j.logMsg(M("engine.encrypted", "PDF encrypted with AES-256"))
 	} else {
 		j.logMsg(M("engine.plain", "No PDF password set (plain output)"))
 	}
 	return o.OutPath, sz, len(pages), rounds, nil
+}
+
+// atomicReplaceFile keeps the previous output intact if the final rename
+// fails. Windows cannot rename over an existing file, so it first moves the
+// old file to a temporary sibling and restores it if installing the new file
+// does not succeed.
+func atomicReplaceFile(tmpPath, outPath string) error {
+	if runtime.GOOS != "windows" {
+		return os.Rename(tmpPath, outPath)
+	}
+	backupFile, err := os.CreateTemp(filepath.Dir(outPath), ".imgtopdf-old-*")
+	if err != nil {
+		return err
+	}
+	backupPath := backupFile.Name()
+	if err := backupFile.Close(); err != nil {
+		_ = os.Remove(backupPath)
+		return err
+	}
+	_ = os.Remove(backupPath)
+	hadOld := false
+	if _, err := os.Stat(outPath); err == nil {
+		if err := os.Rename(outPath, backupPath); err != nil {
+			return err
+		}
+		hadOld = true
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Rename(tmpPath, outPath); err != nil {
+		if hadOld {
+			_ = os.Rename(backupPath, outPath)
+		}
+		return err
+	}
+	if hadOld {
+		_ = os.Remove(backupPath)
+	}
+	return nil
 }
 
 func totalJPEG(pages []processedPage) int {

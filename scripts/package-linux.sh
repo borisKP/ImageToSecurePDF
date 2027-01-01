@@ -16,13 +16,14 @@ package_one() {
   local stage="$TMP_ROOT/$bundle"
   local helper="$stage/imgtopdf-helper"
 
-  mkdir -p "$stage/windows"
+  mkdir -p "$stage/windows" "$stage/shared"
   (cd "$ROOT/engine" && GOOS=linux GOARCH="$arch" CGO_ENABLED=0 \
-    "$GO" build -trimpath -ldflags="-s -w" -o "$helper" .)
+    "$GO" build -trimpath -ldflags="-s -w -X main.AppVersion=$VERSION" -o "$helper" .)
   cp "$ROOT/run_desktop.py" "$stage/"
   cp "$ROOT/windows/app.py" "$ROOT/windows/engine_client.py" "$ROOT/windows/theme.py" \
      "$ROOT/windows/requirements.txt" "$stage/windows/"
   cp "$ROOT/LICENSE" "$ROOT/VERSION" "$ROOT/README.md" "$stage/"
+  cp "$ROOT/shared/messages.json" "$stage/shared/"
   cat > "$stage/ImageToSecurePDF" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -euo pipefail

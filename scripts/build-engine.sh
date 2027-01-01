@@ -3,12 +3,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/build}"
+VERSION="$(tr -d '\r\n' < "$ROOT/VERSION")"
 mkdir -p "$OUT"
 build_one() {
   local goos="$1" goarch="$2" name="$3"
   echo "Building $name ($goos/$goarch)"
   (cd "$ROOT/engine" && GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
-    go build -trimpath -ldflags="-s -w" -o "$OUT/$name" .)
+    go build -trimpath -ldflags="-s -w -X main.AppVersion=$VERSION" -o "$OUT/$name" .)
 }
 
 case "${GOOS:-}" in

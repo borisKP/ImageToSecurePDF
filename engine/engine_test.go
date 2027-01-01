@@ -85,6 +85,53 @@ func TestPDFStringUsesUTF16ForUnicode(t *testing.T) {
 	}
 }
 
+func TestEncryptStringsEncryptsDictionaryValues(t *testing.T) {
+	e := &pdfEncryption{key: bytes.Repeat([]byte{0x42}, 32)}
+	plainHex := pdfString("测试标题")
+	input := "<< /Title " + plainHex + " /Name (a\\(b\\\\c) /Type /Catalog >>"
+	got := e.encryptStrings(input)
+	if !strings.Contains(got, "<<") || !strings.Contains(got, ">>") {
+		t.Fatalf("dictionary delimiters changed: %q", got)
+	}
+	if strings.Contains(got, plainHex) || strings.Contains(got, "a\\(b") || strings.Contains(got, "测试标题") {
+		t.Fatalf("dictionary string leaked in encrypted output: %q", got)
+	}
+}
+
+func TestPDFInfoIsTrailerReference(t *testing.T) {
+	pages := []processedPage{{name: "photo.jpg", w: 2, h: 2, origW: 2, origH: 2, dpiX: 96, dpiY: 96, jpeg: testJPEG(t, 2, 2)}}
+	objs, infoNum := buildPDF(pages, Options{PageMode: "image", DefaultDpi: 96, Title: "测试标题"})
+	data, err := renderPDF(objs, nil, 0, infoNum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(fmt.Sprintf("/Info %d 0 R", infoNum))) {
+		t.Fatal("trailer does not reference the Info object")
+	}
+	catalogEnd := bytes.Index(data, []byte("1 0 obj"))
+	if catalogEnd < 0 {
+		t.Fatal("catalog object missing")
+	}
+	catalogEnd += len("1 0 obj")
+	end := bytes.Index(data[catalogEnd:], []byte("endobj"))
+	if end < 0 || bytes.Contains(data[catalogEnd:catalogEnd+end], []byte("/Info")) {
+		t.Fatal("Info reference still appears in the Catalog dictionary")
+	}
+}
+
+func TestOwnerOnlyPasswordEnablesEncryption(t *testing.T) {
+	enc, dict, err := newPDFEncryption("", "owner-secret", permissionValue(Options{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if enc == nil || dict == nil {
+		t.Fatal("owner-only encryption was not created")
+	}
+	if !permissionsAreRestricted(Options{AllowCopy: false}) {
+		t.Fatal("restricted permissions were not detected")
+	}
+}
+
 func TestPadJPEGTail(t *testing.T) {
 	raw := testJPEG(t, 32, 32)
 	patched := padJPEGTail(raw, 64)

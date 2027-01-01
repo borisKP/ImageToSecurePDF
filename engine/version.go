@@ -2,5 +2,8 @@ package main
 
 const (
 	ProductName = "ImageToSecurePDF"
-	AppVersion  = "1.0.0"
 )
+
+// AppVersion is injected from the repository VERSION file by release builds.
+// A source checkout still has a useful value for local development.
+var AppVersion = "dev"
